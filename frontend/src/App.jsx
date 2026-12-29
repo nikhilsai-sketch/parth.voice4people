@@ -25,9 +25,16 @@ import {
   checkBackendHealth,
   draftFormalComplaints,
   simulateVoiceComplaint,
+  transcribeAudioChunks,
   transcribeAudioFile,
 } from "./services/complaintService";
 import { speakText, stopSpeaking } from "./services/voiceOutput";
+import {
+  MAX_DIRECT_DURATION_SEC,
+  MAX_RAW_AUDIO_SIZE_BYTES,
+  MAX_UPLOAD_FILE_SIZE_BYTES,
+  splitAudioIntoChunks,
+} from "./utils/audioChunker";
 import { generateReferenceNumber } from "./utils/referenceNumber";
 import {
   isLocalStorageAvailable,
@@ -43,7 +50,6 @@ import {
   saveVoiceGender,
 } from "./utils/storage";
 
-const MAX_AUDIO_SIZE_BYTES = 4 * 1024 * 1024;
 const AUTO_LISTEN_DELAY_MS = 250;
 
 const EMPTY_DRAFT = {
@@ -266,6 +272,7 @@ export default function App() {
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const chunksRef = useRef([]);
+  const recordingStartedAtRef = useRef(0);
   const mountedRef = useRef(true);
   const speechRunRef = useRef(0);
   const draftRunRef = useRef(0);
@@ -347,24 +354,16 @@ export default function App() {
     document.title = titles[activeView] || titles.voice;
   }, [uiLang, activeView, regT]);
 
-  // Live recording timer
+  // Live recording timer (no duration cap — longer clips auto-split into <= 25s chunks)
   useEffect(() => {
     if (!isRecording) return undefined;
 
     const timerId = setInterval(() => {
-      setSeconds((prev) => (prev < 30 ? prev + 1 : 30));
+      setSeconds((prev) => prev + 1);
     }, 1000);
 
     return () => clearInterval(timerId);
   }, [isRecording]);
-
-  // Auto-stop at 30 seconds (React StrictMode-safe)
-  useEffect(() => {
-    if (isRecording && seconds >= 30) {
-      handleStopRecording();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording, seconds]);
 
   function stopStreamTracks() {
     if (mediaStreamRef.current) {
@@ -789,15 +788,40 @@ export default function App() {
     advanceQueue(pendingFields.slice(1), activeLang, draft);
   }
 
-  async function processLiveAudio(audioFile) {
+  async function processLiveAudio(audioFile, { elapsedSeconds = 0 } = {}) {
     setVoiceError("");
     setIsProcessing(true);
     const activePhase = phaseRef.current;
     const activeField = currentFieldRef.current;
 
     try {
-      // Always use "unknown" so Sarvam Saaras v4 auto-detects the spoken language on every turn
-      const stt = await transcribeAudioFile(audioFile, "unknown");
+      // Always use "unknown" so Sarvam Saaras v4 auto-detects the spoken language.
+      // For clips longer than 27s or larger than 4 MB, split into <= 25s 16 kHz mono WAV chunks.
+      let stt;
+      const needsChunking =
+        elapsedSeconds > MAX_DIRECT_DURATION_SEC ||
+        audioFile.size > MAX_UPLOAD_FILE_SIZE_BYTES;
+
+      if (needsChunking) {
+        const chunks = await splitAudioIntoChunks(audioFile, { forceSplit: true });
+        stt = await transcribeAudioChunks(chunks, "unknown");
+      } else {
+        try {
+          stt = await transcribeAudioFile(audioFile, "unknown");
+        } catch (err) {
+          if (
+            err?.code === "AUDIO_TOO_LONG" ||
+            err?.code === "FILE_TOO_LARGE" ||
+            err?.status === 413
+          ) {
+            const chunks = await splitAudioIntoChunks(audioFile, { forceSplit: true });
+            stt = await transcribeAudioChunks(chunks, "unknown");
+          } else {
+            throw err;
+          }
+        }
+      }
+
       if (!stt.transcript) {
         setVoiceError(
           "No clear speech was detected. Please try speaking closer to the microphone or type your reply.",
@@ -887,6 +911,10 @@ export default function App() {
       recorder.addEventListener("stop", () => {
         const finalMime = recorder.mimeType || mimeType || "audio/webm";
         const blob = new Blob(chunksRef.current, { type: finalMime });
+        const elapsedSeconds = recordingStartedAtRef.current
+          ? (Date.now() - recordingStartedAtRef.current) / 1000
+          : 0;
+        recordingStartedAtRef.current = 0;
         stopStreamTracks();
         mediaRecorderRef.current = null;
 
@@ -894,18 +922,15 @@ export default function App() {
           setVoiceError("Recording was empty. Please try again.");
           return;
         }
-        if (blob.size > MAX_AUDIO_SIZE_BYTES) {
-          setVoiceError("Recording exceeded 4 MB. Please record a shorter clip (≤ 30s).");
-          return;
-        }
 
         const ext = extensionForMime(finalMime);
         const file = new File([blob], `reply-${Date.now()}${ext}`, {
           type: finalMime,
         });
-        processLiveAudioRef.current?.(file);
+        processLiveAudioRef.current?.(file, { elapsedSeconds });
       });
 
+      recordingStartedAtRef.current = Date.now();
       recorder.start();
       setIsRecording(true);
     } catch (err) {
@@ -983,8 +1008,8 @@ export default function App() {
       setVoiceError("The selected audio file is empty (0 bytes).");
       return;
     }
-    if (file.size > MAX_AUDIO_SIZE_BYTES) {
-      setVoiceError("Audio file is too large (max 4 MB for Vercel upload).");
+    if (file.size > MAX_RAW_AUDIO_SIZE_BYTES) {
+      setVoiceError("Audio file is too large (max 50 MB). Please choose a smaller file.");
       return;
     }
     processLiveAudioRef.current?.(file);

@@ -69,13 +69,13 @@ export default function VoiceRecorder({
         <div>
           <p className="mic-label">{copy.micLabel}</p>
           <p className="mic-hint">
-            {isRecording ? copy.micSubRecording : isLiveMode ? "Tap to record real audio (max 30 seconds)" : copy.micSub}
+            {isRecording ? copy.micSubRecording : isLiveMode ? "Tap to record real audio" : copy.micSub}
           </p>
         </div>
 
         <div className="recording-live">
           <span className={`live-timer ${isRecording ? "is-recording" : ""}`}>
-            {formatTimer(seconds)} / 00:30
+            {formatTimer(seconds)}
           </span>
           <div className={`waveform ${isRecording ? "is-active" : ""}`} aria-hidden="true">
             <span />

@@ -58,7 +58,12 @@ export async function transcribeAudioFile(audioFile, language = "unknown") {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.message || "Could not convert speech to text. Please try again.");
+    const err = new Error(
+      data.message || "Could not convert speech to text. Please try again.",
+    );
+    err.code = data.error || null;
+    err.status = res.status;
+    throw err;
   }
 
   return {
@@ -66,6 +71,66 @@ export async function transcribeAudioFile(audioFile, language = "unknown") {
     languageCode: data.languageCode || null,
     languageProbability: data.languageProbability ?? null,
     model: data.model || "saaras:v4",
+  };
+}
+
+/**
+ * Transcribe multiple sequential <= 25s audio chunks and merge their transcripts
+ * and weighted detected language code.
+ */
+export async function transcribeAudioChunks(chunks, language = "unknown") {
+  const transcripts = [];
+  const langWeights = new Map();
+  let lastError = null;
+  let model = "saaras:v4";
+
+  for (const chunk of chunks) {
+    try {
+      const result = await transcribeAudioFile(chunk, language);
+      if (result.model) model = result.model;
+      if (result.transcript) {
+        transcripts.push(result.transcript);
+        if (result.languageCode) {
+          const prevWeight = langWeights.get(result.languageCode) || 0;
+          langWeights.set(result.languageCode, prevWeight + result.transcript.length);
+        }
+      }
+    } catch (err) {
+      if (
+        err.code === "INVALID_API_KEY" ||
+        err.code === "MISSING_API_KEY" ||
+        err.status === 401 ||
+        err.status === 403 ||
+        err.status === 429
+      ) {
+        throw err;
+      }
+      lastError = err;
+      if (transcripts.length === 0 && chunks.length === 1) {
+        throw err;
+      }
+    }
+  }
+
+  if (transcripts.length === 0 && lastError) {
+    throw lastError;
+  }
+
+  let dominantLanguageCode = null;
+  let maxWeight = -1;
+  for (const [code, weight] of langWeights.entries()) {
+    if (weight > maxWeight) {
+      maxWeight = weight;
+      dominantLanguageCode = code;
+    }
+  }
+
+  return {
+    transcript: transcripts.join(" ").trim(),
+    languageCode: dominantLanguageCode,
+    languageProbability: null,
+    model,
+    chunkCount: chunks.length,
   };
 }
 

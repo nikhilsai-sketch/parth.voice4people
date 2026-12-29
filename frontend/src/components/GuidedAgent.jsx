@@ -338,7 +338,7 @@ export default function GuidedAgent({
             <span className="rec-dot" aria-hidden="true" />
             <span>{copy.listeningLabel}</span>
             <span className="live-timer is-recording">
-              {formatTimer(seconds)} / 00:30
+              {formatTimer(seconds)}
             </span>
           </div>
         )}
