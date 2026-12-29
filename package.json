@@ -1,0 +1,13 @@
+{
+  "name": "parth-voice4people",
+  "version": "1.0.0",
+  "description": "PARTH – Voice for People: Bilingual Telugu and English civic complaint assistant powered by Sarvam Saaras Speech-to-Text.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

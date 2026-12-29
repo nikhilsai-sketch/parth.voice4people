@@ -1,0 +1,152 @@
+/**
+ * PARTH – Voice for People (Local Development Server)
+ *
+ * When you deploy to Vercel, Vercel automatically serves:
+ *   - /public        -> static frontend (CDN)
+ *   - /api/health    -> api/health.js (Serverless Function)
+ *   - /api/transcribe -> api/transcribe.js (Serverless Function)
+ *
+ * This small server.js lets you run the exact same app locally with `npm start`
+ * by reusing the shared handlers in lib/sarvam.js.
+ */
+
+const fs = require("fs");
+const http = require("http");
+const path = require("path");
+const {
+  SARVAM_MODEL,
+  sendJson,
+  handleHealth,
+  handleTranscribe,
+} = require("./lib/sarvam");
+
+/**
+ * Simple .env loader so you don't need any extra npm packages.
+ * Reads KEY=VALUE lines from .env into process.env without overwriting
+ * variables already set in your system environment.
+ */
+function loadEnvFile(filePath = path.join(__dirname, ".env")) {
+  if (!fs.existsSync(filePath)) return;
+
+  const content = fs.readFileSync(filePath, "utf8");
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+
+    const eqIndex = line.indexOf("=");
+    if (eqIndex === -1) continue;
+
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    if (key && process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
+
+loadEnvFile();
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(__dirname, "public");
+
+const STATIC_CONTENT_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".ico": "image/x-icon",
+};
+
+function serveStaticFile(reqPath, res) {
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(reqPath);
+  } catch {
+    return sendJson(res, 400, { error: "BAD_REQUEST", message: "Invalid URL path." });
+  }
+
+  const relativePath = decodedPath === "/" ? "index.html" : decodedPath.replace(/^\/+/, "");
+  const filePath = path.resolve(PUBLIC_DIR, relativePath);
+
+  // Security: ensure resolved path stays strictly inside PUBLIC_DIR
+  if (!filePath.startsWith(PUBLIC_DIR + path.sep) && filePath !== path.join(PUBLIC_DIR, "index.html")) {
+    return sendJson(res, 403, { error: "FORBIDDEN", message: "Access denied." });
+  }
+
+  fs.stat(filePath, (statErr, stats) => {
+    if (statErr || !stats.isFile()) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Not found");
+      return;
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = STATIC_CONTENT_TYPES[ext] || "application/octet-stream";
+
+    res.writeHead(200, {
+      "Content-Type": contentType,
+      "Content-Length": stats.size,
+      "X-Content-Type-Options": "nosniff",
+    });
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  const pathname = url.pathname;
+
+  if (pathname === "/api/health") {
+    return handleHealth(req, res);
+  }
+
+  if (pathname === "/api/transcribe") {
+    handleTranscribe(req, res).catch((err) => {
+      console.error("Unhandled error in /api/transcribe:", err?.message || err);
+      if (!res.headersSent) {
+        sendJson(res, 500, {
+          error: "SERVER_ERROR",
+          message: "Unexpected server error while processing audio.",
+        });
+      }
+    });
+    return;
+  }
+
+  if (pathname.startsWith("/api/")) {
+    return sendJson(res, 404, {
+      error: "NOT_FOUND",
+      message: "API endpoint not found.",
+    });
+  }
+
+  if (req.method === "GET" || req.method === "HEAD") {
+    return serveStaticFile(pathname, res);
+  }
+
+  return sendJson(res, 405, {
+    error: "METHOD_NOT_ALLOWED",
+    message: "Method not allowed.",
+  });
+});
+
+server.listen(PORT, () => {
+  const keyStatus =
+    process.env.SARVAM_API_KEY && process.env.SARVAM_API_KEY.trim()
+      ? "configured"
+      : "MISSING (set SARVAM_API_KEY in .env or environment)";
+  console.log(`PARTH – Voice for People running at http://localhost:${PORT}`);
+  console.log(`Sarvam STT model: ${SARVAM_MODEL} | API key: ${keyStatus}`);
+});

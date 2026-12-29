@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PARTH – Voice for People | Bilingual Civic Complaint Assistant</title>
+  <meta
+    name="description"
+    content="Record or upload a civic complaint in Telugu or English and convert your speech to text with Sarvam Saaras."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" x2="12" y1="19" y2="22" />
+          </svg>
+        </div>
+        <div>
+          <h1>PARTH <span class="brand-divider">–</span> Voice for People</h1>
+          <p class="subtitle">
+            Bilingual civic complaint assistant
+            <span class="telugu-inline" lang="te">· తెలుగు మరియు ఇంగ్లీష్ ఫిర్యాదు సహాయకం</span>
+          </p>
+        </div>
+      </div>
+      <div id="server-status" class="server-status" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="server-status-text">Checking server…</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="intro-band" aria-label="Introduction">
+        <p class="intro-en">
+          Speak or upload your civic issue (up to 30 seconds). Your voice is securely transcribed into text in Telugu or English using Sarvam Saaras.
+        </p>
+        <p class="intro-te" lang="te">
+          మీ ప్రజా సమస్యను తెలుగు లేదా ఇంగ్లీషులో మాట్లాడి రికార్డ్ చేయండి లేదా ఆడియో ఫైల్‌ను అప్‌లోడ్ చేయండి (గరిష్టంగా 30 సెకన్లు).
+        </p>
+      </section>
+
+      <div id="setup-notice" class="banner banner-warning" role="alert" hidden>
+        <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <div>
+          <strong>API key not configured on server.</strong>
+          <p>
+            Set <code>SARVAM_API_KEY</code> in your environment or local <code>.env</code> file, then restart the server to enable speech-to-text. Never paste your key into browser code.
+          </p>
+        </div>
+      </div>
+
+      <section class="panel" aria-labelledby="capture-heading">
+        <div class="panel-top">
+          <div>
+            <h2 id="capture-heading">1. Choose Language &amp; Provide Audio</h2>
+            <p class="section-hint" lang="te">భాషను ఎంచుకుని మీ ఫిర్యాదును రికార్డ్ చేయండి లేదా అప్‌లోడ్ చేయండి</p>
+          </div>
+          <div class="language-group" role="radiogroup" aria-label="Spoken language">
+            <button type="button" class="lang-btn is-active" data-lang="unknown" role="radio" aria-checked="true" id="lang-auto">
+              Auto-detect
+            </button>
+            <button type="button" class="lang-btn" data-lang="te-IN" role="radio" aria-checked="false" id="lang-te">
+              <span lang="te">తెలుగు</span> (Telugu)
+            </button>
+            <button type="button" class="lang-btn" data-lang="en-IN" role="radio" aria-checked="false" id="lang-en">
+              English
+            </button>
+          </div>
+        </div>
+
+        <div class="capture-grid">
+          <div class="capture-area record-area">
+            <div class="mic-stage">
+              <button
+                type="button"
+                id="record-btn"
+                class="record-btn"
+                aria-label="Start recording complaint"
+              >
+                <span class="mic-ring" aria-hidden="true"></span>
+                <svg id="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+                <svg id="stop-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+                  <rect x="6" y="6" width="12" height="12" rx="2" />
+                </svg>
+              </button>
+              <div class="record-copy">
+                <p id="record-label" class="record-title">Tap to Record Voice</p>
+                <p id="record-sublabel" class="record-sub">
+                  <span id="record-timer">00:00</span> / 00:30 max · Mic stays off until you click
+                </p>
+                <div id="waveform" class="waveform" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="or-divider" aria-hidden="true"><span>OR</span></div>
+
+          <label for="audio-file-input" id="dropzone" class="capture-area upload-area">
+            <input
+              type="file"
+              id="audio-file-input"
+              accept="audio/*,.wav,.mp3,.ogg,.opus,.m4a,.mp4,.aac,.flac,.webm,.amr,.wma"
+              hidden
+            />
+            <div class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" x2="12" y1="3" y2="15" />
+              </svg>
+            </div>
+            <p class="upload-title">Upload an Audio File</p>
+            <p class="upload-sub">WAV, MP3, OGG, M4A, AAC, FLAC, or WebM · max 30s, 4 MB</p>
+          </label>
+        </div>
+
+        <div id="audio-preview-bar" class="audio-preview-bar" hidden>
+          <div class="preview-meta">
+            <span class="preview-badge">Ready</span>
+            <span id="audio-file-name" class="preview-name">Recording</span>
+            <span id="audio-file-details" class="preview-details"></span>
+          </div>
+          <audio id="audio-preview" controls preload="metadata"></audio>
+          <div class="preview-actions">
+            <button type="button" id="remove-audio-btn" class="btn btn-ghost">Remove</button>
+            <button type="button" id="transcribe-btn" class="btn btn-primary">
+              <span class="btn-spinner" aria-hidden="true" hidden></span>
+              <span id="transcribe-btn-text">Convert Speech to Text</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="feedback-banner" class="banner" role="alert" aria-live="assertive" hidden>
+          <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+          <div>
+            <strong id="feedback-title"></strong>
+            <p id="feedback-message"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="result-heading">
+        <div class="panel-top">
+          <div>
+            <h2 id="result-heading">2. Recognized Complaint Text</h2>
+            <p class="section-hint" lang="te">గుర్తించిన టెక్స్ట్ ఇక్కడ కనిపిస్తుంది — అవసరమైతే సరిదిద్దుకోవచ్చు</p>
+          </div>
+          <div id="result-meta" class="result-meta" hidden>
+            <span id="detected-language" class="meta-chip"></span>
+            <span id="confidence-chip" class="meta-chip meta-chip-muted" hidden></span>
+          </div>
+        </div>
+
+        <div class="transcript-wrap">
+          <label for="transcript-output" class="sr-only">Transcribed complaint text</label>
+          <textarea
+            id="transcript-output"
+            rows="6"
+            placeholder="Your transcribed Telugu or English complaint will appear here after you record or upload audio…"
+          ></textarea>
+        </div>
+
+        <div class="result-actions">
+          <span id="char-count" class="char-count">0 characters</span>
+          <div class="action-buttons">
+            <button type="button" id="clear-text-btn" class="btn btn-ghost" disabled>Clear</button>
+            <button type="button" id="copy-text-btn" class="btn btn-secondary" disabled>Copy Text</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Powered by Sarvam Saaras (<code>saaras:v4</code>) via a secure backend proxy. Your API key stays on the server and is never sent to the browser.
+      </p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
