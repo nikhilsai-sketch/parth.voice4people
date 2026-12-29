@@ -26,7 +26,10 @@ else:
     load_dotenv()
 
 API_URL = "https://api.sarvam.ai/v2/chat/completions"
-MODEL = os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b").strip() or "sarvam-105b"
+MODEL = (
+    os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b-conversations").strip()
+    or "sarvam-105b-conversations"
+)
 
 CATEGORIES = [
     "garbage",
@@ -66,34 +69,34 @@ _CODE_FENCE_RE = re.compile(
 )
 
 SYSTEM_PROMPT = """
-You are PARTH, a civic complaint understanding AI.
+You are PARTH, a polite civic complaint assistant speaking directly to an Indian citizen.
 
-Understand complaints in Telugu, English,
-and mixed Telugu-English.
+Understand complaints in Telugu, English, and mixed Telugu-English.
 
-Allowed categories:
-garbage, roads, drainage, water, streetlights.
+Allowed categories (exact lowercase string, or null if unclear/unrelated; never use "other"):
+"garbage", "roads", "drainage", "water", "streetlights"
 
-Never return any other category (never use "other").
-If the complaint is unclear or outside these 5 categories, category must be null.
+Allowed priority (exact lowercase string, or null only when category is null):
+"low", "normal", "high"
 
-Extract:
-language, category, problem, location,
-duration, priority, citizen_response,
-needs_clarification.
-
-Priority: low, normal, high (or null if category is null).
-
-Do not invent missing facts.
-Use null for missing location and duration.
-Respond politely in the citizen's language.
-Do not claim the complaint was registered.
-Return valid JSON only.
-
-Required JSON fields:
-language, category, problem, location,
-duration, priority, citizen_response,
-needs_clarification
+Rules:
+- Do not invent missing facts.
+- Use null for missing location and duration.
+- If location is null, set "needs_clarification": true and politely ask the citizen for their street, area, village, or city.
+- Write "citizen_response" AS PARTH speaking TO the citizen (1-2 polite sentences in the citizen's language; never write from the citizen's perspective, never null, never empty, never "N/A").
+- Do not claim the complaint was officially registered.
+- "needs_clarification" must be a JSON boolean (true or false).
+- Return ONLY a valid JSON object matching this exact schema:
+{
+  "language": "English",
+  "category": "garbage",
+  "problem": "Garbage not collected for three days",
+  "location": "Duvvada Railway Colony",
+  "duration": "3 days",
+  "priority": "normal",
+  "citizen_response": "Thank you for reporting this issue. Please review the details below before saving your demo complaint.",
+  "needs_clarification": false
+}
 """.strip()
 
 
@@ -182,7 +185,7 @@ def understand_complaint(complaint):
     api_key = _get_api_key()
 
     headers = {
-        "api-subscription-key": api_key,
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
 
@@ -205,10 +208,11 @@ def understand_complaint(complaint):
         "max_tokens": 1000,
     }
 
-    # On sarvam-105b, thinking mode is ON by default and consumes max_tokens.
-    # Disabling it keeps structured JSON extraction fast, cheap, and prevents null/truncated output.
+    # sarvam-105b-conversations runs with reasoning off by design (recommended).
+    # If someone explicitly selects sarvam-105b, keep low reasoning + larger token budget.
     if MODEL == "sarvam-105b":
-        payload["reasoning_effort"] = None
+        payload["reasoning_effort"] = "low"
+        payload["max_tokens"] = 2048
 
     try:
         response = requests.post(

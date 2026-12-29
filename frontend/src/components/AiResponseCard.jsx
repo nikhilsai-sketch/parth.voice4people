@@ -23,7 +23,7 @@ export default function AiResponseCard({
               {copy.aiTitle}
             </h2>
             <p className="card-subtitle">
-              {isLive ? "Extracted via Sarvam AI (sarvam-105b)" : copy.aiSubtitle}
+              {isLive ? "Extracted via Sarvam AI" : copy.aiSubtitle}
             </p>
           </div>
         </div>
