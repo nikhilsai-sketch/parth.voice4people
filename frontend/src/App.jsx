@@ -11,7 +11,9 @@ import {
   AGENT_COPY,
   buildMissingFieldQueue,
   getPromptForField,
+  OPTIONAL_FIELDS,
 } from "./data/agentCopy";
+import { getCategoryLabel } from "./data/categories";
 import {
   formatMessage,
   INITIAL_STATUS,
@@ -23,6 +25,7 @@ import {
   simulateVoiceComplaint,
   transcribeAudioFile,
 } from "./services/complaintService";
+import { speakText, stopSpeaking } from "./services/voiceOutput";
 import { generateReferenceNumber } from "./utils/referenceNumber";
 import {
   isLocalStorageAvailable,
@@ -33,6 +36,7 @@ import {
 } from "./utils/storage";
 
 const MAX_AUDIO_SIZE_BYTES = 4 * 1024 * 1024;
+const AUTO_LISTEN_DELAY_MS = 250;
 
 const EMPTY_DRAFT = {
   category: "",
@@ -85,6 +89,86 @@ function matchCategoryFromText(text) {
   return "";
 }
 
+function detectLanguageCommand(text) {
+  const lower = String(text || "").toLowerCase();
+  if (/(\btelugu\b|తెలుగు|తెలుగులో)/.test(lower)) return "te";
+  if (/(\benglish\b|ఇంగ్లీష్|ఇంగ్లీషు|ఆంగ్లం)/.test(lower)) return "en";
+  return "";
+}
+
+function isSkipCommand(text) {
+  const lower = String(text || "").trim().toLowerCase();
+  return /^(\s*(skip|none|no|nope|anonymous|pass|don'?t know|not sure)\s*)$/.test(lower) ||
+    /(స్కిప్|వదిలేయ|వదిలి|లేదు|అజ్ఞాత|తెలియదు)/.test(lower);
+}
+
+function isRegisterCommand(text) {
+  const lower = String(text || "").toLowerCase();
+  return /(\bregister\b|\bsubmit\b|\bconfirm\b|\byes\b|\bsave\b|\bdone\b|\bok\b|నమోదు|సరే|అవును|సేవ్)/.test(lower);
+}
+
+function isRestartCommand(text) {
+  const lower = String(text || "").toLowerCase();
+  return /(\brestart\b|start\s*over|\breset\b|\bcancel\b|మళ్లీ|రద్దు)/.test(lower);
+}
+
+function formatRefForSpeech(refNumber) {
+  return String(refNumber || "")
+    .split("-")
+    .map((part) => (/^\d+$/.test(part) ? part.split("").join(" ") : part))
+    .join(", ");
+}
+
+function buildSummarySpeech(draft, lang) {
+  const catLabel = getCategoryLabel(draft.category, lang);
+  if (lang === "te") {
+    const parts = [
+      `మీ ఫిర్యాదు వర్గం: ${catLabel}.`,
+      `సమస్య: ${draft.problem}.`,
+      `ప్రాంతం: ${draft.location}.`,
+    ];
+    if (draft.landmark) parts.push(`సమీప గుర్తు: ${draft.landmark}.`);
+    if (draft.citizenName) parts.push(`పేరు: ${draft.citizenName}.`);
+    if (draft.duration) parts.push(`వ్యవధి: ${draft.duration}.`);
+    parts.push("ఈ డెమో ఫిర్యాదును సేవ్ చేయడానికి నమోదు అని చెప్పండి లేదా బటన్ నొక్కండి.");
+    return parts.join(" ");
+  }
+
+  const parts = [
+    `Category: ${catLabel}.`,
+    `Problem: ${draft.problem}.`,
+    `Location: ${draft.location}.`,
+  ];
+  if (draft.landmark) parts.push(`Landmark: ${draft.landmark}.`);
+  if (draft.citizenName) parts.push(`Name: ${draft.citizenName}.`);
+  if (draft.duration) parts.push(`Duration: ${draft.duration}.`);
+  parts.push("Say Register to save this demo complaint, or tap a button below.");
+  return parts.join(" ");
+}
+
+function buildConfirmationSpeech(complaint, lang) {
+  const spokenRef = formatRefForSpeech(complaint.referenceNumber);
+  if (lang === "te") {
+    return `మీ డెమో ఫిర్యాదు నమోదు చేయబడింది. మీ రిఫరెన్స్ నంబర్: ${spokenRef}. దయచేసి గమనించండి, ఇది డెమో మాత్రమే — ప్రభుత్వ అధికారులకు పంపబడలేదు.`;
+  }
+  return `Your demo complaint has been saved. Your reference number is ${spokenRef}. Please note this is a demo only and has not been officially submitted to government authorities.`;
+}
+
+function buildWelcomeSpeechItems() {
+  return [
+    {
+      text: "Hello! I am PARTH, your civic complaint assistant. Which language would you like to speak? Please say English or Telugu.",
+      lang: "en",
+      msgId: 1,
+    },
+    {
+      text: "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీరు ఏ భాషలో మాట్లాడాలనుకుంటున్నారు? దయచేసి తెలుగు లేదా ఇంగ్లీష్ అని చెప్పండి.",
+      lang: "te",
+      msgId: 1,
+    },
+  ];
+}
+
 /**
  * Unified PARTH – Voice for People application.
  * Starts with the Guided Conversational Agent:
@@ -111,11 +195,20 @@ export default function App() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [voiceError, setVoiceError] = useState("");
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [autoListen, setAutoListen] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState(null);
 
-  // MediaRecorder refs
+  // MediaRecorder & voice loop refs
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const chunksRef = useRef([]);
+  const mountedRef = useRef(true);
+  const speechRunRef = useRef(0);
+  const pendingAutoListenRef = useRef(null);
+  const processLiveAudioRef = useRef(null);
+  const startRecordingRef = useRef(null);
 
   // Registration & Dashboard state (LocalStorage persistence)
   const [formDraft, setFormDraft] = useState(null);
@@ -131,8 +224,28 @@ export default function App() {
   const agentCopy = AGENT_COPY[language];
   const currentField = phase === "follow_up" ? pendingFields[0] || null : null;
 
+  // Keep latest values in refs so async callbacks & timers never read stale closures
+  const voiceEnabledRef = useRef(voiceEnabled);
+  const autoListenRef = useRef(autoListen);
+  const isLiveModeRef = useRef(isLiveMode);
+  const activeViewRef = useRef(activeView);
+  const phaseRef = useRef(phase);
+  const languageRef = useRef(language);
+  const currentFieldRef = useRef(currentField);
+
+  useEffect(() => {
+    voiceEnabledRef.current = voiceEnabled;
+    autoListenRef.current = autoListen;
+    isLiveModeRef.current = isLiveMode;
+    activeViewRef.current = activeView;
+    phaseRef.current = phase;
+    languageRef.current = language;
+    currentFieldRef.current = currentField;
+  });
+
   // Check whether backend APIs + SARVAM_API_KEY are configured
   useEffect(() => {
+    mountedRef.current = true;
     let active = true;
     checkBackendHealth().then((health) => {
       if (active) {
@@ -141,8 +254,11 @@ export default function App() {
     });
     return () => {
       active = false;
+      mountedRef.current = false;
+      haltVoicePlayback();
       stopStreamTracks();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Keep <html lang> and browser tab <title> synced
@@ -186,31 +302,192 @@ export default function App() {
     }
   }
 
-  function appendMessages(newItems) {
-    setMessages((prev) => [
-      ...prev,
-      ...newItems.map((item) => ({
-        id: msgIdRef.current++,
-        role: item.role,
-        text: item.text,
-      })),
-    ]);
+  function clearPendingAutoListen() {
+    if (pendingAutoListenRef.current) {
+      clearTimeout(pendingAutoListenRef.current);
+      pendingAutoListenRef.current = null;
+    }
   }
 
-  function advanceQueue(remainingQueue, activeLang = language) {
+  function haltVoicePlayback() {
+    speechRunRef.current += 1;
+    clearPendingAutoListen();
+    stopSpeaking();
+    if (mountedRef.current) {
+      setIsSpeaking(false);
+      setSpeakingMsgId(null);
+    }
+  }
+
+  /**
+   * Speak one or more items sequentially via Sarvam Bulbul TTS (or browser fallback).
+   * After playback finishes (if not cancelled and auto-listen is ON), waits briefly
+   * to prevent speaker-to-mic echo, then starts recording automatically.
+   */
+  async function speakQueue(
+    items,
+    { autoListenAfter = false, forceSpeak = false } = {},
+  ) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    if (!forceSpeak && !voiceEnabledRef.current) return;
+
+    haltVoicePlayback();
+    const runId = speechRunRef.current;
+
+    if (mountedRef.current) {
+      setIsSpeaking(true);
+    }
+
+    let lastResult = { completed: false, cancelled: false };
+    try {
+      for (const item of items) {
+        if (!mountedRef.current || speechRunRef.current !== runId) return;
+        if (!forceSpeak && !voiceEnabledRef.current) return;
+
+        setSpeakingMsgId(item.msgId ?? null);
+        lastResult = await speakText(item.text, item.lang || languageRef.current, {
+          useLiveApi: isLiveModeRef.current,
+        });
+
+        if (!mountedRef.current || speechRunRef.current !== runId) return;
+        if (lastResult.cancelled) return;
+      }
+    } finally {
+      if (mountedRef.current && speechRunRef.current === runId) {
+        setIsSpeaking(false);
+        setSpeakingMsgId(null);
+      }
+    }
+
+    if (
+      autoListenAfter &&
+      lastResult.completed &&
+      autoListenRef.current &&
+      voiceEnabledRef.current &&
+      activeViewRef.current === "voice" &&
+      mountedRef.current &&
+      speechRunRef.current === runId
+    ) {
+      clearPendingAutoListen();
+      pendingAutoListenRef.current = setTimeout(() => {
+        pendingAutoListenRef.current = null;
+        if (
+          mountedRef.current &&
+          activeViewRef.current === "voice" &&
+          autoListenRef.current
+        ) {
+          startRecordingRef.current?.();
+        }
+      }, AUTO_LISTEN_DELAY_MS);
+    }
+  }
+
+  function handleToggleVoice() {
+    setVoiceEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        haltVoicePlayback();
+      }
+      return next;
+    });
+  }
+
+  function handleToggleAutoListen() {
+    setAutoListen((prev) => {
+      const next = !prev;
+      if (!next) {
+        clearPendingAutoListen();
+      }
+      return next;
+    });
+  }
+
+  function handleHearWelcome() {
+    speakQueue(buildWelcomeSpeechItems(), {
+      autoListenAfter: true,
+      forceSpeak: true,
+    });
+  }
+
+  function handleSpeakMessage(msg) {
+    if (!msg?.text) return;
+    if (msg.id === 1 && phaseRef.current === "ask_language") {
+      speakQueue(buildWelcomeSpeechItems(), {
+        autoListenAfter: false,
+        forceSpeak: true,
+      });
+      return;
+    }
+    const hasTelugu = /[\u0C00-\u0C7F]/.test(msg.text);
+    const speakLang = hasTelugu ? "te" : languageRef.current;
+    speakQueue([{ text: msg.text, lang: speakLang, msgId: msg.id }], {
+      autoListenAfter: false,
+      forceSpeak: true,
+    });
+  }
+
+  function handleSpeakConfirmation() {
+    if (!latestComplaint) return;
+    if (isSpeaking) {
+      haltVoicePlayback();
+      return;
+    }
+    const lang = latestComplaint.language || languageRef.current;
+    speakQueue(
+      [
+        {
+          text: buildConfirmationSpeech(latestComplaint, lang),
+          lang,
+          msgId: "confirm",
+        },
+      ],
+      { autoListenAfter: false, forceSpeak: true },
+    );
+  }
+
+  function appendMessages(newItems) {
+    const created = newItems.map((item) => ({
+      id: msgIdRef.current++,
+      role: item.role,
+      text: item.text,
+    }));
+    setMessages((prev) => [...prev, ...created]);
+    return created;
+  }
+
+  function advanceQueue(
+    remainingQueue,
+    activeLang = language,
+    activeDraft = draft,
+    prefixSpeech = [],
+  ) {
     if (remainingQueue.length === 0) {
       setPendingFields([]);
       setPhase("complete");
-      appendMessages([
-        { role: "agent", text: (AGENT_COPY[activeLang] || AGENT_COPY.en).summaryIntro },
-      ]);
+      const introText = (AGENT_COPY[activeLang] || AGENT_COPY.en).summaryIntro;
+      const [introMsg] = appendMessages([{ role: "agent", text: introText }]);
+      const summarySpeech = buildSummarySpeech(activeDraft, activeLang);
+      speakQueue(
+        [
+          ...prefixSpeech,
+          { text: introText, lang: activeLang, msgId: introMsg.id },
+          { text: summarySpeech, lang: activeLang, msgId: introMsg.id },
+        ],
+        { autoListenAfter: true },
+      );
       return;
     }
     setPendingFields(remainingQueue);
     setPhase("follow_up");
-    appendMessages([
-      { role: "agent", text: getPromptForField(remainingQueue[0], activeLang) },
-    ]);
+    const promptText = getPromptForField(remainingQueue[0], activeLang);
+    const [promptMsg] = appendMessages([{ role: "agent", text: promptText }]);
+    speakQueue(
+      [
+        ...prefixSpeech,
+        { text: promptText, lang: activeLang, msgId: promptMsg.id },
+      ],
+      { autoListenAfter: true },
+    );
   }
 
   function handleLanguageChange(nextLanguage) {
@@ -219,21 +496,32 @@ export default function App() {
   }
 
   function handleNavigate(nextView) {
+    haltVoicePlayback();
+    if (mediaRecorderRef.current?.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+    stopStreamTracks();
+    setIsRecording(false);
     setActiveView(nextView);
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   // Step 1: User selects language in the agent greeting
   function handleAgentSelectLanguage(nextLanguage) {
+    haltVoicePlayback();
     setLanguage(nextLanguage);
     saveLanguage(nextLanguage);
     setVoiceError("");
     const nextCopy = AGENT_COPY[nextLanguage];
-    appendMessages([
+    const [, agentMsg] = appendMessages([
       { role: "user", text: nextLanguage === "te" ? "తెలుగు (Telugu)" : "English" },
       { role: "agent", text: nextCopy.askComplaint },
     ]);
     setPhase("ask_complaint");
+    speakQueue(
+      [{ text: nextCopy.askComplaint, lang: nextLanguage, msgId: agentMsg.id }],
+      { autoListenAfter: true },
+    );
   }
 
   // Step 2: Process initial complaint text (typed, transcribed from live audio, or demo)
@@ -241,9 +529,11 @@ export default function App() {
     const cleanText = String(text || "").trim();
     if (!cleanText) return;
 
+    haltVoicePlayback();
     setVoiceError("");
     appendMessages([{ role: "user", text: cleanText }]);
     setIsProcessing(true);
+    const activeLang = languageRef.current;
 
     try {
       let nextDraft = {
@@ -258,7 +548,7 @@ export default function App() {
           ...EMPTY_DRAFT,
           category: demoResult.categoryId || "",
           problem: demoResult.transcript || cleanText,
-          // Leave location/landmark/name/duration empty in Demo Mode if we want to showcase follow-up questions
+          // Leave location/landmark/name/duration empty in Demo Mode to showcase follow-up questions
           location: "",
           landmark: "",
           citizenName: "",
@@ -266,9 +556,9 @@ export default function App() {
           priority: demoResult.priority || "normal",
         };
         aiReply = demoResult.aiMessage;
-      } else if (isLiveMode) {
+      } else if (isLiveModeRef.current) {
         try {
-          const analysis = await analyzeComplaintText(cleanText, language);
+          const analysis = await analyzeComplaintText(cleanText, activeLang);
           nextDraft = {
             ...EMPTY_DRAFT,
             category: analysis.categoryId || matchCategoryFromText(cleanText),
@@ -287,12 +577,14 @@ export default function App() {
 
       setDraft(nextDraft);
       const queue = buildMissingFieldQueue(nextDraft);
+      const prefixSpeech = [];
 
       if (aiReply) {
-        appendMessages([{ role: "agent", text: aiReply }]);
+        const [aiMsg] = appendMessages([{ role: "agent", text: aiReply }]);
+        prefixSpeech.push({ text: aiReply, lang: activeLang, msgId: aiMsg.id });
       }
 
-      advanceQueue(queue, language);
+      advanceQueue(queue, activeLang, nextDraft, prefixSpeech);
     } finally {
       setIsProcessing(false);
     }
@@ -304,33 +596,54 @@ export default function App() {
     const field = pendingFields[0];
     if (!field || !value) return;
 
+    haltVoicePlayback();
     setVoiceError("");
+    const activeLang = languageRef.current;
+    const copy = AGENT_COPY[activeLang] || AGENT_COPY.en;
     appendMessages([{ role: "user", text: value }]);
 
     // Validate required fields before advancing!
     if (field === "category") {
       const matched = matchCategoryFromText(value);
       if (!matched) {
-        appendMessages([{ role: "agent", text: agentCopy.askCategory }]);
+        const [retryMsg] = appendMessages([{ role: "agent", text: copy.askCategory }]);
+        speakQueue(
+          [{ text: copy.askCategory, lang: activeLang, msgId: retryMsg.id }],
+          { autoListenAfter: true },
+        );
         return;
       }
-      setDraft((prev) => ({ ...prev, category: matched }));
-      advanceQueue(pendingFields.slice(1));
+      const nextDraft = { ...draft, category: matched };
+      setDraft(nextDraft);
+      advanceQueue(pendingFields.slice(1), activeLang, nextDraft);
       return;
     }
 
     if (field === "problem" && value.length < 10) {
-      appendMessages([{ role: "agent", text: agentCopy.askProblemRetry }]);
+      const [retryMsg] = appendMessages([
+        { role: "agent", text: copy.askProblemRetry },
+      ]);
+      speakQueue(
+        [{ text: copy.askProblemRetry, lang: activeLang, msgId: retryMsg.id }],
+        { autoListenAfter: true },
+      );
       return;
     }
 
     if (field === "location" && value.length < 3) {
-      appendMessages([{ role: "agent", text: agentCopy.askLocationRetry }]);
+      const [retryMsg] = appendMessages([
+        { role: "agent", text: copy.askLocationRetry },
+      ]);
+      speakQueue(
+        [{ text: copy.askLocationRetry, lang: activeLang, msgId: retryMsg.id }],
+        { autoListenAfter: true },
+      );
       return;
     }
 
-    setDraft((prev) => ({ ...prev, [field]: value }));
-    advanceQueue(pendingFields.slice(1));
+    const nextDraft = { ...draft, [field]: value };
+    setDraft(nextDraft);
+    advanceQueue(pendingFields.slice(1), activeLang, nextDraft);
   }
 
   function handleAgentSubmitText(text) {
@@ -342,28 +655,37 @@ export default function App() {
   }
 
   function handleAgentSelectCategory(categoryId) {
+    haltVoicePlayback();
+    const activeLang = languageRef.current;
     const cat = CATEGORIES.find((item) => item.id === categoryId);
-    const label = cat ? cat.label[language] : categoryId;
+    const label = cat ? cat.label[activeLang] : categoryId;
     appendMessages([{ role: "user", text: label }]);
-    setDraft((prev) => ({ ...prev, category: categoryId }));
-    advanceQueue(pendingFields.slice(1));
+    const nextDraft = { ...draft, category: categoryId };
+    setDraft(nextDraft);
+    advanceQueue(pendingFields.slice(1), activeLang, nextDraft);
   }
 
   function handleAgentSkipField() {
+    haltVoicePlayback();
     const field = pendingFields[0];
     if (!field) return;
-    const label =
-      field === "citizenName" ? agentCopy.anonymousText : agentCopy.skippedText;
+    const activeLang = languageRef.current;
+    const copy = AGENT_COPY[activeLang] || AGENT_COPY.en;
+    const label = field === "citizenName" ? copy.anonymousText : copy.skippedText;
     appendMessages([{ role: "user", text: label }]);
-    advanceQueue(pendingFields.slice(1));
+    advanceQueue(pendingFields.slice(1), activeLang, draft);
   }
 
   async function processLiveAudio(audioFile) {
     setVoiceError("");
     setIsProcessing(true);
+    const activePhase = phaseRef.current;
+    const activeLang = languageRef.current;
+    const activeField = currentFieldRef.current;
+    const sttLang = activePhase === "ask_language" ? "unknown" : activeLang;
 
     try {
-      const stt = await transcribeAudioFile(audioFile, language);
+      const stt = await transcribeAudioFile(audioFile, sttLang);
       if (!stt.transcript) {
         setVoiceError(
           "No clear speech was detected. Please try speaking closer to the microphone or type your reply.",
@@ -371,10 +693,65 @@ export default function App() {
         return;
       }
 
-      if (phase === "ask_complaint") {
+      if (activePhase === "ask_language") {
+        const picked = detectLanguageCommand(stt.transcript);
+        if (picked) {
+          handleAgentSelectLanguage(picked);
+        } else {
+          const retryText =
+            "I didn't catch the language. Please say English or Telugu. / దయచేసి తెలుగు లేదా ఇంగ్లీష్ అని చెప్పండి.";
+          const [, retryMsg] = appendMessages([
+            { role: "user", text: stt.transcript },
+            { role: "agent", text: retryText },
+          ]);
+          speakQueue(
+            [
+              {
+                text: "I didn't catch the language. Please say English or Telugu.",
+                lang: "en",
+                msgId: retryMsg.id,
+              },
+              {
+                text: "దయచేసి తెలుగు లేదా ఇంగ్లీష్ అని చెప్పండి.",
+                lang: "te",
+                msgId: retryMsg.id,
+              },
+            ],
+            { autoListenAfter: true },
+          );
+        }
+        return;
+      }
+
+      if (activePhase === "ask_complaint") {
         await handleInitialComplaint(stt.transcript);
-      } else if (phase === "follow_up") {
-        handleFollowUpAnswer(stt.transcript);
+        return;
+      }
+
+      if (activePhase === "follow_up") {
+        if (OPTIONAL_FIELDS.has(activeField) && isSkipCommand(stt.transcript)) {
+          handleAgentSkipField();
+        } else {
+          handleFollowUpAnswer(stt.transcript);
+        }
+        return;
+      }
+
+      if (activePhase === "complete") {
+        if (isRegisterCommand(stt.transcript)) {
+          handleAgentRegisterNow();
+        } else if (isRestartCommand(stt.transcript)) {
+          handleRestartAgent();
+        } else {
+          const hint = (AGENT_COPY[activeLang] || AGENT_COPY.en).voiceRegisterHint;
+          const [, retryMsg] = appendMessages([
+            { role: "user", text: stt.transcript },
+            { role: "agent", text: hint },
+          ]);
+          speakQueue([{ text: hint, lang: activeLang, msgId: retryMsg.id }], {
+            autoListenAfter: true,
+          });
+        }
       }
     } catch (sttErr) {
       setVoiceError(sttErr.message || "Could not convert speech to text.");
@@ -384,10 +761,11 @@ export default function App() {
   }
 
   async function handleStartRecording() {
+    haltVoicePlayback();
     setVoiceError("");
     setSeconds(0);
 
-    if (!isLiveMode) {
+    if (!isLiveModeRef.current) {
       setIsRecording(true);
       return;
     }
@@ -435,7 +813,7 @@ export default function App() {
         const file = new File([blob], `reply-${Date.now()}${ext}`, {
           type: finalMime,
         });
-        processLiveAudio(file);
+        processLiveAudioRef.current?.(file);
       });
 
       recorder.start();
@@ -444,6 +822,9 @@ export default function App() {
       stopStreamTracks();
       const isDenied =
         err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError";
+      if (isDenied) {
+        setAutoListen(false);
+      }
       setVoiceError(
         isDenied
           ? "Microphone permission was denied. Allow mic access, type your answer, or use 'Upload Audio'."
@@ -452,51 +833,62 @@ export default function App() {
     }
   }
 
+  // Keep fresh references for MediaRecorder callbacks & auto-listen timeouts
+  processLiveAudioRef.current = processLiveAudio;
+  startRecordingRef.current = handleStartRecording;
+
   async function handleStopRecording() {
     if (!isRecording) return;
     setIsRecording(false);
 
-    if (isLiveMode && mediaRecorderRef.current?.state === "recording") {
+    if (isLiveModeRef.current && mediaRecorderRef.current?.state === "recording") {
       mediaRecorderRef.current.stop();
       return;
     }
 
     // Demo Mode fallback when SARVAM_API_KEY isn't configured
-    if (phase === "ask_complaint") {
+    const activePhase = phaseRef.current;
+    const activeLang = languageRef.current;
+    if (activePhase === "ask_language") {
+      handleAgentSelectLanguage(activeLang);
+    } else if (activePhase === "ask_complaint") {
       setIsProcessing(true);
       try {
         const demo = await simulateVoiceComplaint({
           categoryId: "sanitation_garbage",
-          language,
+          language: activeLang,
         });
         await handleInitialComplaint(demo.transcript, demo);
       } finally {
         setIsProcessing(false);
       }
-    } else if (phase === "follow_up") {
+    } else if (activePhase === "follow_up") {
       const demoAnswers = {
         location:
-          language === "te"
+          activeLang === "te"
             ? "దువ్వాడ రైల్వే కాలనీ"
             : "Duvvada Railway Colony",
         landmark:
-          language === "te"
+          activeLang === "te"
             ? "ప్రధాన పార్క్ దగ్గర"
             : "Near Main Park",
-        citizenName: language === "te" ? "లక్ష్మీ దేవి" : "Lakshmi Devi",
-        duration: language === "te" ? "3 రోజులు" : "3 days",
+        citizenName: activeLang === "te" ? "లక్ష్మీ దేవి" : "Lakshmi Devi",
+        duration: activeLang === "te" ? "3 రోజులు" : "3 days",
         category: "sanitation_garbage",
         problem:
-          language === "te"
+          activeLang === "te"
             ? "మూడు రోజులుగా చెత్త సేకరించలేదు"
             : "Garbage not collected for three days",
       };
-      const sample = demoAnswers[currentField] || "Duvvada";
+      const sample = demoAnswers[currentFieldRef.current] || "Duvvada";
       handleFollowUpAnswer(sample);
+    } else if (activePhase === "complete") {
+      handleAgentRegisterNow();
     }
   }
 
   function handleAudioFileSelected(file) {
+    haltVoicePlayback();
     if (!file) return;
     setVoiceError("");
     if (file.size === 0) {
@@ -507,10 +899,11 @@ export default function App() {
       setVoiceError("Audio file is too large (max 4 MB for Vercel upload).");
       return;
     }
-    processLiveAudio(file);
+    processLiveAudioRef.current?.(file);
   }
 
   function handleRestartAgent() {
+    haltVoicePlayback();
     if (mediaRecorderRef.current?.state === "recording") {
       mediaRecorderRef.current.stop();
     }
@@ -529,6 +922,7 @@ export default function App() {
   }
 
   function handleRegisterComplaint(formData) {
+    haltVoicePlayback();
     const referenceNumber = generateReferenceNumber(complaints);
 
     const newComplaint = {
@@ -557,6 +951,18 @@ export default function App() {
       formatMessage(regT.submittingAnnouncement, { ref: referenceNumber }),
     );
     window.scrollTo({ top: 0, behavior: "auto" });
+
+    const confirmLang = newComplaint.language || languageRef.current;
+    speakQueue(
+      [
+        {
+          text: buildConfirmationSpeech(newComplaint, confirmLang),
+          lang: confirmLang,
+          msgId: "confirm",
+        },
+      ],
+      { autoListenAfter: false },
+    );
   }
 
   function handleAgentRegisterNow() {
@@ -577,11 +983,12 @@ export default function App() {
       category: draft.category,
       description: draft.problem,
       followUpAnswers: extras,
-      language,
+      language: languageRef.current,
     });
   }
 
   function handleAgentEditForm() {
+    haltVoicePlayback();
     setFormDraft({
       citizenName: draft.citizenName || "",
       location: draft.location || "",
@@ -633,6 +1040,15 @@ export default function App() {
               isProcessing={isProcessing}
               seconds={seconds}
               errorMessage={voiceError}
+              voiceEnabled={voiceEnabled}
+              autoListen={autoListen}
+              isSpeaking={isSpeaking}
+              speakingMsgId={speakingMsgId}
+              onToggleVoice={handleToggleVoice}
+              onToggleAutoListen={handleToggleAutoListen}
+              onStopSpeaking={haltVoicePlayback}
+              onSpeakMessage={handleSpeakMessage}
+              onHearWelcome={handleHearWelcome}
               onSelectLanguage={handleAgentSelectLanguage}
               onSubmitText={handleAgentSubmitText}
               onSelectCategory={handleAgentSelectCategory}
@@ -679,6 +1095,8 @@ export default function App() {
               handleNavigate("form");
             }}
             onViewDashboard={() => handleNavigate("dashboard")}
+            onSpeakConfirmation={handleSpeakConfirmation}
+            isSpeaking={isSpeaking}
           />
         )}
 

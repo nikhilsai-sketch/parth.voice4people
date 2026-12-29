@@ -9,6 +9,8 @@ import {
   MicIcon,
   ResetIcon,
   StopIcon,
+  VolumeIcon,
+  VolumeOffIcon,
 } from "./Icons";
 
 function formatTimer(totalSeconds) {
@@ -38,6 +40,15 @@ export default function GuidedAgent({
   isProcessing,
   seconds,
   errorMessage,
+  voiceEnabled = true,
+  autoListen = true,
+  isSpeaking = false,
+  speakingMsgId = null,
+  onToggleVoice,
+  onToggleAutoListen,
+  onStopSpeaking,
+  onSpeakMessage,
+  onHearWelcome,
   onSelectLanguage,
   onSubmitText,
   onSelectCategory,
@@ -101,11 +112,13 @@ export default function GuidedAgent({
     copy.steps.review,
   ];
 
-  const showComposer = phase === "ask_complaint" || phase === "follow_up";
+  const showComposer =
+    phase === "ask_complaint" || phase === "follow_up" || phase === "complete";
+  const allowTextSubmit = phase === "ask_complaint" || phase === "follow_up";
 
   return (
     <section className="card agent-shell" aria-label="PARTH Guided Voice Assistant">
-      {/* Top Bar: Progress Stepper + Mode Pill + Restart */}
+      {/* Top Bar: Progress Stepper + Voice Toggles + Mode Pill + Restart */}
       <div className="agent-topbar">
         <ol className="agent-stepper" aria-label="Conversation progress">
           {stepLabels.map((label, idx) => {
@@ -127,6 +140,43 @@ export default function GuidedAgent({
         </ol>
 
         <div className="agent-topbar-actions">
+          {onToggleVoice && (
+            <button
+              id="agent-voice-toggle"
+              type="button"
+              className={`agent-voice-toggle ${voiceEnabled ? "is-on" : ""}`}
+              onClick={onToggleVoice}
+              aria-pressed={voiceEnabled}
+            >
+              {voiceEnabled ? <VolumeIcon size={14} /> : <VolumeOffIcon size={14} />}
+              <span>{voiceEnabled ? copy.voiceOnLabel : copy.voiceOffLabel}</span>
+            </button>
+          )}
+          {onToggleAutoListen && (
+            <button
+              id="agent-autolisten-toggle"
+              type="button"
+              className={`agent-voice-toggle ${autoListen ? "is-on" : ""}`}
+              onClick={onToggleAutoListen}
+              aria-pressed={autoListen}
+            >
+              <MicIcon size={13} />
+              <span>
+                {autoListen ? copy.autoListenOnLabel : copy.autoListenOffLabel}
+              </span>
+            </button>
+          )}
+          {isSpeaking && onStopSpeaking && (
+            <button
+              id="agent-stop-speaking-btn"
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={onStopSpeaking}
+            >
+              <StopIcon size={12} />
+              {copy.stopSpeakingBtn}
+            </button>
+          )}
           <span className={`pill ${isLiveMode ? "pill-success" : "pill-warning"}`}>
             {isLiveMode ? copy.liveAiBadge : copy.demoBadge}
           </span>
@@ -151,6 +201,7 @@ export default function GuidedAgent({
       <div className="agent-thread" role="log" aria-live="polite">
         {messages.map((msg) => {
           const isAgent = msg.role === "agent";
+          const isMsgSpeaking = isAgent && isSpeaking && speakingMsgId === msg.id;
           return (
             <div
               key={msg.id}
@@ -161,40 +212,91 @@ export default function GuidedAgent({
                   <MicIcon size={16} />
                 </span>
               )}
-              <div className={`chat-bubble ${isAgent ? "is-agent" : "is-user"}`}>
-                <span className="chat-sender">
-                  {isAgent ? copy.agentLabel : copy.youLabel}
-                </span>
+              <div
+                className={`chat-bubble ${isAgent ? "is-agent" : "is-user"} ${isMsgSpeaking ? "is-speaking" : ""}`}
+              >
+                <div className="chat-bubble-head">
+                  <span className="chat-sender">
+                    {isAgent ? copy.agentLabel : copy.youLabel}
+                  </span>
+                  {isAgent && onSpeakMessage && (
+                    <button
+                      type="button"
+                      className={`agent-replay-btn ${isMsgSpeaking ? "is-active" : ""}`}
+                      onClick={() =>
+                        isMsgSpeaking && onStopSpeaking
+                          ? onStopSpeaking()
+                          : onSpeakMessage(msg)
+                      }
+                      aria-label={
+                        isMsgSpeaking ? copy.stopSpeakingBtn : copy.replayLabel
+                      }
+                      title={isMsgSpeaking ? copy.stopSpeakingBtn : copy.replayLabel}
+                    >
+                      {isMsgSpeaking ? (
+                        <StopIcon size={11} />
+                      ) : (
+                        <VolumeIcon size={13} />
+                      )}
+                    </button>
+                  )}
+                </div>
                 <p className="chat-text">{msg.text}</p>
               </div>
             </div>
           );
         })}
 
-        {/* Step 1: Inline Language Selection Buttons */}
+        {/* Step 1: Inline Language Selection Buttons + Voice Start */}
         {phase === "ask_language" && (
-          <div className="agent-quick-panel">
-            <button
-              id="agent-lang-en"
-              type="button"
-              className="agent-lang-card"
-              onClick={() => onSelectLanguage("en")}
-            >
-              <span className="agent-lang-main">English</span>
-              <span className="agent-lang-sub">Speak or type in English</span>
-            </button>
-            <button
-              id="agent-lang-te"
-              type="button"
-              className="agent-lang-card"
-              onClick={() => onSelectLanguage("te")}
-            >
-              <span className="agent-lang-main" lang="te">తెలుగు</span>
-              <span className="agent-lang-sub" lang="te">
-                తెలుగులో మాట్లాడండి లేదా టైప్ చేయండి
-              </span>
-            </button>
-          </div>
+          <>
+            <div className="agent-quick-panel">
+              <button
+                id="agent-lang-en"
+                type="button"
+                className="agent-lang-card"
+                onClick={() => onSelectLanguage("en")}
+              >
+                <span className="agent-lang-main">English</span>
+                <span className="agent-lang-sub">Speak or type in English</span>
+              </button>
+              <button
+                id="agent-lang-te"
+                type="button"
+                className="agent-lang-card"
+                onClick={() => onSelectLanguage("te")}
+              >
+                <span className="agent-lang-main" lang="te">తెలుగు</span>
+                <span className="agent-lang-sub" lang="te">
+                  తెలుగులో మాట్లాడండి లేదా టైప్ చేయండి
+                </span>
+              </button>
+            </div>
+            <div className="agent-step1-actions">
+              {onHearWelcome && (
+                <button
+                  id="agent-hear-welcome-btn"
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={isSpeaking && onStopSpeaking ? onStopSpeaking : onHearWelcome}
+                  disabled={isRecording || isProcessing}
+                >
+                  {isSpeaking ? <StopIcon size={13} /> : <VolumeIcon size={15} />}
+                  {isSpeaking ? copy.stopSpeakingBtn : copy.hearWelcomeBtn}
+                </button>
+              )}
+              <button
+                id="agent-speak-lang-btn"
+                type="button"
+                className={`btn btn-sm ${isRecording ? "btn-danger" : "btn-primary"}`}
+                onClick={isRecording ? onStopRecording : onStartRecording}
+                disabled={isProcessing}
+              >
+                {isRecording ? <StopIcon size={13} /> : <MicIcon size={15} />}
+                {isRecording ? copy.stopBtn : copy.speakLangBtn}
+              </button>
+            </div>
+          </>
         )}
 
         {/* Quick Category Picker when AI couldn't determine category */}
@@ -226,6 +328,23 @@ export default function GuidedAgent({
                 <span>{copy.processingLabel}</span>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Speaking Status Strip */}
+        {isSpeaking && !isRecording && (
+          <div className="agent-speaking-bar" role="status">
+            <span className="speak-dot" aria-hidden="true" />
+            <span>{copy.speakingLabel}</span>
+            {onStopSpeaking && (
+              <button
+                type="button"
+                className="agent-speaking-stop"
+                onClick={onStopSpeaking}
+              >
+                {copy.stopSpeakingBtn}
+              </button>
+            )}
           </div>
         )}
 
@@ -291,6 +410,8 @@ export default function GuidedAgent({
               </div>
             </dl>
 
+            <p className="agent-voice-hint">{copy.voiceRegisterHint}</p>
+
             <div className="agent-summary-actions">
               <button
                 id="agent-register-btn"
@@ -322,7 +443,7 @@ export default function GuidedAgent({
         </div>
       )}
 
-      {/* Composer Bar: Mic + Upload (live) + Text Input + Send / Skip */}
+      {/* Composer Bar: Mic + Upload (live) + Text Input / Voice Hint + Send / Skip */}
       {showComposer && (
         <form className="agent-composer" onSubmit={handleSend}>
           <button
@@ -337,18 +458,24 @@ export default function GuidedAgent({
             {isRecording ? <StopIcon size={20} /> : <MicIcon size={22} />}
           </button>
 
-          <input
-            type="text"
-            className="agent-text-input"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder={isRecording ? copy.listeningLabel : placeholder}
-            disabled={isRecording || isProcessing}
-            aria-label={placeholder}
-          />
+          {allowTextSubmit ? (
+            <input
+              type="text"
+              className="agent-text-input"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder={isRecording ? copy.listeningLabel : placeholder}
+              disabled={isRecording || isProcessing}
+              aria-label={placeholder}
+            />
+          ) : (
+            <span className="agent-composer-hint">
+              {isRecording ? copy.listeningLabel : copy.voiceRegisterHint}
+            </span>
+          )}
 
           <div className="agent-composer-btns">
-            {isLiveMode && (
+            {allowTextSubmit && isLiveMode && (
               <>
                 <input
                   ref={fileInputRef}
@@ -394,14 +521,16 @@ export default function GuidedAgent({
                 {copy.stopBtn}
               </button>
             ) : (
-              <button
-                id="agent-send-btn"
-                type="submit"
-                className="btn btn-primary btn-sm"
-                disabled={isProcessing || !inputText.trim()}
-              >
-                {copy.sendBtn}
-              </button>
+              allowTextSubmit && (
+                <button
+                  id="agent-send-btn"
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={isProcessing || !inputText.trim()}
+                >
+                  {copy.sendBtn}
+                </button>
+              )
             )}
           </div>
         </form>

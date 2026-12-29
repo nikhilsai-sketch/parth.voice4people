@@ -20,6 +20,8 @@ export default function ConfirmationView({
   complaint,
   onRegisterAnother,
   onViewDashboard,
+  onSpeakConfirmation,
+  isSpeaking = false,
 }) {
   const headingRef = useRef(null);
 
@@ -39,6 +41,21 @@ export default function ConfirmationView({
             <span aria-hidden="true">ℹ</span>
             <span>{t.statusDisplay}</span>
           </span>
+          {onSpeakConfirmation && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={onSpeakConfirmation}
+            >
+              {isSpeaking
+                ? language === 'te'
+                  ? 'చదువుతోంది… (ఆపండి)'
+                  : 'Speaking… (Stop)'
+                : language === 'te'
+                  ? '🔊 నిర్ధారణ వినండి'
+                  : '🔊 Read Confirmation Aloud'}
+            </button>
+          )}
           {language === 'te' && (
             <span className="status-code-subtext" lang="en">
               {INITIAL_STATUS}

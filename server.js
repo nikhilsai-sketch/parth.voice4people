@@ -21,6 +21,7 @@ const {
   handleTranscribe,
 } = require("./lib/sarvam");
 const { SARVAM_CHAT_MODEL, handleAnalyze } = require("./lib/analyze");
+const { SARVAM_TTS_MODEL, handleSpeak } = require("./lib/tts");
 
 /**
  * Simple .env loader (no extra npm packages needed).
@@ -148,6 +149,19 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === "/api/speak") {
+    handleSpeak(req, res).catch((err) => {
+      console.error("Unhandled error in /api/speak:", err?.message || err);
+      if (!res.headersSent) {
+        sendJson(res, 500, {
+          error: "SERVER_ERROR",
+          message: "Unexpected server error while generating speech.",
+        });
+      }
+    });
+    return;
+  }
+
   if (pathname.startsWith("/api/")) {
     return sendJson(res, 404, {
       error: "NOT_FOUND",
@@ -176,5 +190,7 @@ server.listen(PORT, () => {
       ? "Serving React build from frontend/dist"
       : "API-only mode (build frontend/dist to serve the UI from this port)"
   );
-  console.log(`STT: ${SARVAM_MODEL} | Chat: ${SARVAM_CHAT_MODEL} | API key: ${keyStatus}`);
+  console.log(
+    `STT: ${SARVAM_MODEL} | Chat: ${SARVAM_CHAT_MODEL} | TTS: ${SARVAM_TTS_MODEL} | API key: ${keyStatus}`
+  );
 });

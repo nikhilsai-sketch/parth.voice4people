@@ -2011,10 +2011,141 @@ textarea:focus-visible {
   gap: 0.45rem;
 }
 
+/* Voice Controls: Topbar Toggles, Replay Buttons, Speaking States & Step 1 CTAs */
+.agent-voice-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.agent-voice-toggle:hover {
+  border-color: var(--blue-500);
+  color: var(--blue-800);
+}
+
+.agent-voice-toggle.is-on {
+  background: var(--blue-50);
+  border-color: var(--blue-500);
+  color: var(--blue-800);
+}
+
+.chat-bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.2rem;
+}
+
+.chat-bubble-head .chat-sender {
+  margin-bottom: 0;
+}
+
+.chat-bubble.is-agent.is-speaking {
+  border-color: var(--blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.agent-replay-btn {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--blue-200);
+  background: #ffffff;
+  color: var(--blue-700);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.agent-replay-btn:hover,
+.agent-replay-btn.is-active {
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+  color: #ffffff;
+}
+
+.agent-step1-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-left: 42px;
+}
+
+.agent-speaking-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--blue-50);
+  border: 1px solid var(--blue-200);
+  color: var(--blue-800);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-left: 42px;
+}
+
+.speak-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--blue-600);
+  animation: recBlink 0.9s ease-in-out infinite;
+}
+
+.agent-speaking-stop {
+  margin-left: auto;
+  appearance: none;
+  border: 1px solid var(--blue-200);
+  background: #ffffff;
+  color: var(--blue-800);
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.agent-speaking-stop:hover {
+  background: var(--blue-100);
+}
+
+.agent-voice-hint {
+  margin: 0.95rem 0 0;
+  font-size: 0.84rem;
+  color: var(--blue-800);
+  font-weight: 600;
+}
+
+.agent-composer-hint {
+  flex: 1;
+  min-width: 160px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  font-weight: 500;
+  font-family: var(--font-telugu);
+}
+
 /* Mobile refinements */
 @media (max-width: 640px) {
   .agent-quick-panel,
+  .agent-step1-actions,
   .agent-category-pills,
+  .agent-speaking-bar,
   .agent-recording-bar,
   .agent-summary-card {
     margin-left: 0;
