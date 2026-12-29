@@ -51,7 +51,8 @@ export function saveComplaints(complaints) {
 export function loadLanguage() {
   try {
     const saved = window.localStorage.getItem(LANGUAGE_KEY);
-    return saved === 'te' ? 'te' : 'en';
+    if (saved === 'te' || saved === 'tenglish') return saved;
+    return 'en';
   } catch {
     return 'en';
   }
@@ -59,7 +60,8 @@ export function loadLanguage() {
 
 export function saveLanguage(language) {
   try {
-    window.localStorage.setItem(LANGUAGE_KEY, language === 'te' ? 'te' : 'en');
+    const clean = language === 'te' || language === 'tenglish' ? language : 'en';
+    window.localStorage.setItem(LANGUAGE_KEY, clean);
   } catch {
     // Ignore storage errors for language preference.
   }

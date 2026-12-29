@@ -69,7 +69,8 @@ function playBase64Audio(base64, mimeType = "audio/mpeg") {
 }
 
 function pickBrowserVoice(voices, language, voiceGender) {
-  const prefix = language === "te" ? "te" : "en-IN";
+  const isTeLike = language === "te" || language === "tenglish";
+  const prefix = isTeLike ? "te" : "en-IN";
   const langVoices = voices.filter(
     (v) => v.lang && v.lang.toLowerCase().startsWith(prefix.toLowerCase()),
   );
@@ -77,7 +78,9 @@ function pickBrowserVoice(voices, language, voiceGender) {
     langVoices.length > 0
       ? langVoices
       : voices.filter(
-          (v) => language === "en" && v.lang && v.lang.toLowerCase().startsWith("en"),
+          (v) => !isTeLike || language === "tenglish"
+            ? v.lang && v.lang.toLowerCase().startsWith("en")
+            : false,
         );
   if (pool.length === 0) return null;
 
@@ -106,7 +109,8 @@ function speakWithBrowser(text, language = "en", voiceGender = "female") {
 
     try {
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === "te" ? "te-IN" : "en-IN";
+      utterance.lang =
+        language === "te" || language === "tenglish" ? "te-IN" : "en-IN";
       utterance.rate = 0.96;
 
       const voices = window.speechSynthesis.getVoices() || [];

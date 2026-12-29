@@ -91,14 +91,15 @@ export async function analyzeComplaintText(
 
   const mappedCategoryId = aiCategoryToFrontendId(data.category);
   const matchedCategory = CATEGORIES.find((item) => item.id === mappedCategoryId);
+  const labelLang = language === "te" ? "te" : "en";
 
   return {
     isLive: true,
     categoryId: mappedCategoryId,
     aiCategory: data.category,
-    department: matchedCategory ? matchedCategory.department[language] : null,
+    department: matchedCategory ? matchedCategory.department[labelLang] : null,
     priority: data.priority || null,
-    priorityLabel: aiPriorityToLabel(data.priority, language),
+    priorityLabel: aiPriorityToLabel(data.priority, labelLang),
     aiMessage: data.citizen_response,
     suggestedLocation: data.location || "",
     duration: data.duration || null,

@@ -290,7 +290,7 @@ export default function GuidedAgent({
                 onClick={() => onSelectCategory(cat.id)}
               >
                 <CategoryIcon categoryId={cat.id} size={18} />
-                <span>{cat.label[language]}</span>
+                <span>{cat.label[language] || cat.label.en}</span>
               </button>
             ))}
           </div>
@@ -347,22 +347,30 @@ export default function GuidedAgent({
               <h3>
                 {language === "te"
                   ? "ఫిర్యాదు సారాంశం (డెమో)"
-                  : "Complaint Summary (Demo)"}
+                  : language === "tenglish"
+                    ? "Complaint Summary — Tenglish (Demo)"
+                    : "Complaint Summary (Demo)"}
               </h3>
             </div>
 
             <dl className="agent-summary-grid">
               <div>
                 <dt>{copy.summaryLabels.language}</dt>
-                <dd>{language === "te" ? "తెలుగు (Telugu)" : "English"}</dd>
+                <dd>
+                  {language === "te"
+                    ? "తెలుగు (Telugu)"
+                    : language === "tenglish"
+                      ? "Tenglish"
+                      : "English"}
+                </dd>
               </div>
               <div>
                 <dt>{copy.summaryLabels.category}</dt>
-                <dd>{getCategoryLabel(draft.category, language)}</dd>
+                <dd>{getCategoryLabel(draft.category, language === "te" ? "te" : "en")}</dd>
               </div>
               <div>
                 <dt>{copy.summaryLabels.priority}</dt>
-                <dd>{aiPriorityToLabel(draft.priority || "normal", language)}</dd>
+                <dd>{aiPriorityToLabel(draft.priority || "normal", language === "te" ? "te" : "en")}</dd>
               </div>
               <div>
                 <dt>{copy.summaryLabels.citizenName}</dt>

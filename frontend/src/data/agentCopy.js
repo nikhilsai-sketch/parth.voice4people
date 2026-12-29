@@ -11,7 +11,7 @@ export const AGENT_COPY = {
       review: "Review",
     },
     welcomeMessage:
-      "Hello! I am PARTH, your civic complaint assistant. Just speak or type your complaint in English or Telugu — I will automatically detect your language and reply in the same language.\n\nనమస్కారం! మీ సమస్యను తెలుగులో లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి — నేను మీ భాషను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
+      "Hello! I am PARTH, your civic complaint assistant. Speak or type your complaint in English, Telugu, or Tenglish — I will automatically detect your language and reply in the same style.\n\nనమస్కారం! మీ సమస్యను తెలుగు, ఇంగ్లీష్ లేదా Tenglish లో మాట్లాడండి లేదా టైప్ చేయండి — నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
     askComplaint:
       "Please tell me your civic complaint — for example, a problem with roads, garbage, water, drainage, or streetlights.",
     askCategory:
@@ -31,7 +31,7 @@ export const AGENT_COPY = {
     summaryIntro:
       "Thank you! I have collected all the details needed for your demo complaint. Please review the summary below:",
     inputPlaceholder: {
-      complaint: "Speak or type your complaint in English or Telugu…",
+      complaint: "Speak or type in English, Telugu, or Tenglish…",
       location: "Enter street, area, village, or city…",
       landmark: "Enter a nearby landmark (optional)…",
       citizenName: "Enter your name (optional)…",
@@ -85,7 +85,7 @@ export const AGENT_COPY = {
       review: "సమీక్ష",
     },
     welcomeMessage:
-      "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీ సమస్యను తెలుగులో లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి — నేను మీ భాషను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.\n\nHello! Speak or type your complaint in English or Telugu — I will auto-detect your language.",
+      "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీ సమస్యను తెలుగు, ఇంగ్లీష్ లేదా Tenglish లో మాట్లాడండి లేదా టైప్ చేయండి — నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.\n\nHello! Speak or type in English, Telugu, or Tenglish — I will auto-detect your language.",
     askComplaint:
       "దయచేసి మీ ప్రజా సమస్యను తెలియజేయండి — రోడ్లు, చెత్త సేకరణ, నీటి కొరత, డ్రైనేజీ లేదా వీధి దీపాలు.",
     askCategory:
@@ -105,7 +105,7 @@ export const AGENT_COPY = {
     summaryIntro:
       "ధన్యవాదాలు! మీ డెమో ఫిర్యాదుకు అవసరమైన అన్ని వివరాలు సేకరించాము. దయచేసి క్రింది వివరాలను సరిచూసుకోండి:",
     inputPlaceholder: {
-      complaint: "తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి…",
+      complaint: "తెలుగు, ఇంగ్లీష్ లేదా Tenglish లో మాట్లాడండి లేదా టైప్ చేయండి…",
       location: "వీధి, ప్రాంతం, గ్రామం లేదా నగరం నమోదు చేయండి…",
       landmark: "సమీప గుర్తును నమోదు చేయండి (ఐచ్ఛికం)…",
       citizenName: "మీ పేరు నమోదు చేయండి (ఐచ్ఛికం)…",
@@ -150,6 +150,80 @@ export const AGENT_COPY = {
       duration: "వ్యవధి",
       citizenName: "పౌరుని పేరు",
       priority: "ప్రాధాన్యత",
+    },
+  },
+  tenglish: {
+    steps: {
+      complaint: "Complaint",
+      details: "Details",
+      review: "Review",
+    },
+    welcomeMessage:
+      "Namaskaram! Nenu PARTH, mee civic complaint assistant. Mee problem English, Telugu, leda Tenglish lo cheppandi leda type cheyandi — nenu auto-detect chesi ade language lo reply isthanu.",
+    askComplaint:
+      "Cheppandi, mee civic complaint enti? Roads, garbage, water, drainage, leda streetlights problem emaina unda?",
+    askCategory:
+      "Mee complaint ardamaindi, kani exact category confirm cheyandi. Kinda unna button tap cheyandi:",
+    askProblemRetry:
+      "Dayachesi mee problem ni konchem clearly cheppandi (at least 10 characters)?",
+    askLocation:
+      "Ee problem ekkada jarugutundi? Street, area, village, leda city peru cheppandi.",
+    askLocationRetry:
+      "Inka valid location kavali (at least 3 characters). Street, area, village, leda city peru cheppandi.",
+    askLandmark:
+      "Aa place daggaralo edaina landmark (school, temple, bus stop, leda shop) unda? Teliyakapothe Skip cheyandi.",
+    askName:
+      "Mee peru enti? Idi optional — mee peru cheppandi/type cheyandi leda anonymous ga undadaniki Skip nokkandi.",
+    askDuration:
+      "Ee problem eppati nunchi undi? (e.g. ninna nunchi, 3 days, 1 week.) Kavalante Skip cheyandi.",
+    summaryIntro:
+      "Thank you! Mee demo complaint ki kavalsina anni details teesukunnam. Kinda summary check chesukondi:",
+    inputPlaceholder: {
+      complaint: "English, Telugu, leda Tenglish lo cheppandi/type cheyandi…",
+      location: "Street, area, village, leda city type cheyandi…",
+      landmark: "Nearby landmark type cheyandi (optional)…",
+      citizenName: "Mee peru type cheyandi (optional)…",
+      duration: "e.g. 3 days, ninna nunchi (optional)…",
+      problem: "Problem ni konni words lo cheppandi…",
+      default: "Mee reply type cheyandi leda mic nokkandi…",
+    },
+    listeningLabel: "Vintunnanu… Ayipoyaka Stop nokkandi",
+    processingLabel: "Language detect chesi check chestunnanu…",
+    uploadBtn: "Audio Upload",
+    sendBtn: "Pampandi",
+    stopBtn: "Aapandi",
+    skipBtn: "Skip",
+    skipNameBtn: "Skip (Anonymous)",
+    micLabel: "Matladandi",
+    restartBtn: "Malli Start Cheyandi",
+    registerBtn: "Demo Complaint Register Cheyandi",
+    editFormBtn: "Full Form Edit Cheyandi",
+    liveAiBadge: "Live Sarvam AI",
+    demoBadge: "Demo Mode",
+    autoDetectBadge: "Auto-Detect Language",
+    detectedLangBadge: "Detected: Tenglish",
+    youLabel: "Meeru",
+    agentLabel: "PARTH Assistant",
+    skippedText: "Skip chesaru",
+    anonymousText: "Anonymous",
+    voiceOnLabel: "Voice On",
+    voiceOffLabel: "Muted",
+    autoListenOnLabel: "Auto-Listen On",
+    autoListenOffLabel: "Auto-Listen Off",
+    hearWelcomeBtn: "Welcome Vini Start Cheyandi",
+    speakingLabel: "Matladutunnanu…",
+    stopSpeakingBtn: "Audio Aapandi",
+    replayLabel: "Malli Vinandi",
+    voiceRegisterHint: "Ee complaint save cheyadaniki 'Register' leda 'Namodu' ani cheppandi, leda kinda button nokkandi.",
+    summaryLabels: {
+      language: "Language",
+      category: "Category",
+      problem: "Problem",
+      location: "Location",
+      landmark: "Landmark",
+      duration: "Duration",
+      citizenName: "Citizen Name",
+      priority: "Priority",
     },
   },
 };

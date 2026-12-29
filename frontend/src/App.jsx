@@ -75,22 +75,31 @@ function extensionForMime(mimeType) {
 
 function matchCategoryFromText(text) {
   const lower = String(text || "").toLowerCase();
-  if (/(garbage|trash|waste|bin|dustbin|sanitation|చెత్త|పారిశుధ్య)/.test(lower)) {
+  if (/(garbage|trash|waste|bin|dustbin|sanitation|\bchetha\b|\bcheta\b|చెత్త|పారిశుధ్య)/.test(lower)) {
     return "sanitation_garbage";
   }
-  if (/(road|pothole|footpath|street damage|రోడ్డు|రోడ్లు|గుంత|ఫుట్)/.test(lower)) {
+  if (/(road|pothole|footpath|street damage|\broddu\b|\bguntha\b|\bgunthalu\b|రోడ్డు|రోడ్లు|గుంత|ఫుట్)/.test(lower)) {
     return "roads_footpaths";
   }
-  if (/(water|pipe|leak|drinking|tanker|నీరు|నీటి|తాగునీ)/.test(lower)) {
+  if (/(water|pipe|leak|drinking|tanker|\bneeru\b|\bneellu\b|\bneeti\b|\bthaguneeru\b|నీరు|నీటి|తాగునీ)/.test(lower)) {
     return "water_supply";
   }
-  if (/(drain|sewage|gutter|overflow|డ్రైనేజీ|కాలువ|మురుగు)/.test(lower)) {
+  if (/(drain|sewage|gutter|overflow|\bkaluva\b|\bmurugu\b|డ్రైనేజీ|కాలువ|మురుగు)/.test(lower)) {
     return "drainage_sewage";
   }
-  if (/(light|lamp|pole|dark|street\s*light|దీప|లైట్|స్తంభం)/.test(lower)) {
+  if (/(light|lamp|pole|dark|street\s*light|\bdeepam\b|\bdeepalu\b|\bveedhi\s*deep)/i.test(lower) || /(దీప|లైట్|స్తంభం)/.test(lower)) {
     return "streetlights";
   }
   return "";
+}
+
+const TENGLISH_WORD_RE =
+  /\b(namaskaram|nenu|meeru|mee|naaku|naku|nunchi|numchi|ledu|ledhu|undi|undhi|unna|unnai|kavali|kaavali|ekkada|cheppandi|cheyandi|cheyatledu|cheyyatledu|pani|avatledu|avutundi|jarugutundi|vasthundi|vastundi|roju|rojulu|rojula|ninna|samasya|chetha|cheta|guntha|gunthalu|neeru|neellu|neeti|kaluva|murugu|deepam|deepalu|veedhi|daggara|daggaralo|peru|enti|evari|ippudu|eppudu|malli|vadileyandi|vaddu|namodu|namodhu|avunu|sare|leda|lekapothe|kani|teliyadu|aapandi|chala|chaala|pedda)\b/i;
+
+function isTenglishText(text) {
+  const sample = String(text || "");
+  if (/[\u0C00-\u0C7F]/.test(sample)) return false;
+  return TENGLISH_WORD_RE.test(sample);
 }
 
 function resolveDetectedLanguage({
@@ -104,31 +113,40 @@ function resolveDetectedLanguage({
     return "te";
   }
 
+  if (isTenglishText(sample)) {
+    return "tenglish";
+  }
+
+  const aiLang = String(aiLanguage || "").trim().toLowerCase();
+  if (/tenglish|telugu-english|english-telugu|mixed|^te-en$/.test(aiLang)) {
+    return "tenglish";
+  }
+
   const sttCode = String(sttLanguageCode || "").trim().toLowerCase();
   if (sttCode === "te-in" || sttCode === "te") return "te";
   if (sttCode === "en-in" || sttCode === "en") return "en";
 
-  const aiLang = String(aiLanguage || "").trim().toLowerCase();
   if (/telugu|^te(-in)?$|తెలుగు/.test(aiLang)) return "te";
   if (/english|^en(-in)?$/.test(aiLang)) return "en";
 
-  return fallback === "te" ? "te" : "en";
+  if (fallback === "te" || fallback === "tenglish") return fallback;
+  return "en";
 }
 
 function isSkipCommand(text) {
   const lower = String(text || "").trim().toLowerCase();
-  return /^(\s*(skip|none|no|nope|anonymous|pass|don'?t know|not sure)\s*)$/.test(lower) ||
+  return /^(\s*(skip|none|no|nope|anonymous|pass|don'?t know|not sure|vadileyandi|vaddu|ledu|ledhu|teliyadu)\s*)$/.test(lower) ||
     /(స్కిప్|వదిలేయ|వదిలి|లేదు|అజ్ఞాత|తెలియదు)/.test(lower);
 }
 
 function isRegisterCommand(text) {
   const lower = String(text || "").toLowerCase();
-  return /(\bregister\b|\bsubmit\b|\bconfirm\b|\byes\b|\bsave\b|\bdone\b|\bok\b|నమోదు|సరే|అవును|సేవ్)/.test(lower);
+  return /(\bregister\b|\bsubmit\b|\bconfirm\b|\byes\b|\bsave\b|\bdone\b|\bok\b|\bnamodu\b|\bnamodhu\b|\bsare\b|\bavunu\b|నమోదు|సరే|అవును|సేవ్)/.test(lower);
 }
 
 function isRestartCommand(text) {
   const lower = String(text || "").toLowerCase();
-  return /(\brestart\b|start\s*over|\breset\b|\bcancel\b|మళ్లీ|రద్దు)/.test(lower);
+  return /(\brestart\b|start\s*over|\breset\b|\bcancel\b|\bmalli\b|\braddu\b|మళ్లీ|రద్దు)/.test(lower);
 }
 
 function formatRefForSpeech(refNumber) {
@@ -139,7 +157,7 @@ function formatRefForSpeech(refNumber) {
 }
 
 function buildSummarySpeech(draft, lang) {
-  const catLabel = getCategoryLabel(draft.category, lang);
+  const catLabel = getCategoryLabel(draft.category, lang === "te" ? "te" : "en");
   if (lang === "te") {
     const parts = [
       `మీ ఫిర్యాదు వర్గం: ${catLabel}.`,
@@ -150,6 +168,19 @@ function buildSummarySpeech(draft, lang) {
     if (draft.citizenName) parts.push(`పేరు: ${draft.citizenName}.`);
     if (draft.duration) parts.push(`వ్యవధి: ${draft.duration}.`);
     parts.push("ఈ డెమో ఫిర్యాదును సేవ్ చేయడానికి నమోదు అని చెప్పండి లేదా బటన్ నొక్కండి.");
+    return parts.join(" ");
+  }
+
+  if (lang === "tenglish") {
+    const parts = [
+      `Mee complaint category: ${catLabel}.`,
+      `Problem: ${draft.problem}.`,
+      `Location: ${draft.location}.`,
+    ];
+    if (draft.landmark) parts.push(`Landmark: ${draft.landmark}.`);
+    if (draft.citizenName) parts.push(`Name: ${draft.citizenName}.`);
+    if (draft.duration) parts.push(`Duration: ${draft.duration}.`);
+    parts.push("Ee demo complaint save cheyadaniki Register leda Namodu ani cheppandi, leda kinda button nokkandi.");
     return parts.join(" ");
   }
 
@@ -170,18 +201,21 @@ function buildConfirmationSpeech(complaint, lang) {
   if (lang === "te") {
     return `మీ డెమో ఫిర్యాదు నమోదు చేయబడింది. మీ రిఫరెన్స్ నంబర్: ${spokenRef}. దయచేసి గమనించండి, ఇది డెమో మాత్రమే — ప్రభుత్వ అధికారులకు పంపబడలేదు.`;
   }
+  if (lang === "tenglish") {
+    return `Mee demo complaint save ayindi. Mee reference number: ${spokenRef}. Dayachesi gamaninchandi, idi demo matrame — government authorities ki pampaledu.`;
+  }
   return `Your demo complaint has been saved. Your reference number is ${spokenRef}. Please note this is a demo only and has not been officially submitted to government authorities.`;
 }
 
 function buildWelcomeSpeechItems() {
   return [
     {
-      text: "Hello! I am PARTH, your civic complaint assistant. Just speak your complaint in English or Telugu, and I will automatically detect your language and reply in the same language.",
+      text: "Hello! I am PARTH, your civic complaint assistant. Speak your complaint in English, Telugu, or Tenglish, and I will automatically detect your language and reply in the same style.",
       lang: "en",
       msgId: 1,
     },
     {
-      text: "నమస్కారం! మీ సమస్యను తెలుగులో లేదా ఇంగ్లీష్‌లో మాట్లాడండి. నేను మీ భాషను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
+      text: "నమస్కారం! మీ సమస్యను తెలుగు, ఇంగ్లీష్ లేదా టెంగ్లిష్ లో మాట్లాడండి. నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
       lang: "te",
       msgId: 1,
     },
@@ -240,9 +274,10 @@ export default function App() {
   );
   const [announcement, setAnnouncement] = useState("");
 
-  const voiceCopy = UI_COPY[language];
-  const regT = TRANSLATIONS[language];
-  const agentCopy = AGENT_COPY[language];
+  const uiLang = language === "te" ? "te" : "en";
+  const voiceCopy = UI_COPY[uiLang];
+  const regT = TRANSLATIONS[uiLang];
+  const agentCopy = AGENT_COPY[language] || AGENT_COPY.en;
   const currentField = phase === "follow_up" ? pendingFields[0] || null : null;
 
   // Keep latest values in refs so async callbacks & timers never read stale closures
@@ -291,7 +326,7 @@ export default function App() {
 
   // Keep <html lang> and browser tab <title> synced
   useEffect(() => {
-    document.documentElement.lang = language;
+    document.documentElement.lang = uiLang;
     const titles = {
       voice:
         language === "te"
@@ -302,7 +337,7 @@ export default function App() {
       dashboard: regT.pageTitles.dashboard,
     };
     document.title = titles[activeView] || titles.voice;
-  }, [language, activeView, regT]);
+  }, [language, uiLang, activeView, regT]);
 
   // Live recording timer
   useEffect(() => {
@@ -475,7 +510,8 @@ export default function App() {
   }
 
   function applyDetectedLanguage(nextLang) {
-    const clean = nextLang === "te" ? "te" : "en";
+    const clean =
+      nextLang === "te" || nextLang === "tenglish" ? nextLang : "en";
     languageRef.current = clean;
     setDetectedLanguage(clean);
     setLanguage(clean);
@@ -702,7 +738,7 @@ export default function App() {
     haltVoicePlayback();
     const activeLang = languageRef.current;
     const cat = CATEGORIES.find((item) => item.id === categoryId);
-    const label = cat ? cat.label[activeLang] : categoryId;
+    const label = cat ? cat.label[activeLang] || cat.label.en : categoryId;
     appendMessages([{ role: "user", text: label }]);
     const nextDraft = { ...draft, category: categoryId };
     setDraft(nextDraft);
@@ -1039,7 +1075,9 @@ export default function App() {
     const sampleText =
       lang === "te"
         ? "నమస్కారం! నేను PARTH సహాయకుడిని. మీ సమస్యను తెలియజేయండి."
-        : "Hello! I am PARTH, your civic complaint assistant. How can I help you today?";
+        : lang === "tenglish"
+          ? "Namaskaram! Nenu PARTH, mee civic complaint assistant. Mee problem cheppandi."
+          : "Hello! I am PARTH, your civic complaint assistant. How can I help you today?";
     speakQueue([{ text: sampleText, lang, msgId: null }], {
       autoListenAfter: false,
       forceSpeak: true,
@@ -1132,7 +1170,7 @@ export default function App() {
         {activeView === "form" && (
           <ComplaintForm
             t={regT}
-            language={language}
+            language={uiLang}
             initialValues={formDraft}
             onRegisterComplaint={handleRegisterComplaint}
           />
@@ -1141,7 +1179,7 @@ export default function App() {
         {activeView === "confirmation" && (
           <ConfirmationView
             t={regT}
-            language={language}
+            language={uiLang}
             complaint={latestComplaint}
             onRegisterAnother={() => {
               setFormDraft(null);
@@ -1156,7 +1194,7 @@ export default function App() {
         {activeView === "dashboard" && (
           <ComplaintsDashboard
             t={regT}
-            language={language}
+            language={uiLang}
             complaints={complaints}
             storageAvailable={storageAvailable}
             onStartNewComplaint={() => {

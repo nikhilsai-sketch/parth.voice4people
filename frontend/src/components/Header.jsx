@@ -58,7 +58,9 @@ export default function Header({
   const detectLabel = detectedLanguage
     ? detectedLanguage === "te"
       ? "గుర్తించిన భాష: తెలుగు"
-      : "Detected: English"
+      : detectedLanguage === "tenglish"
+        ? "Detected: Tenglish"
+        : "Detected: English"
     : "Auto-Detect • ఆటో";
 
   return (
