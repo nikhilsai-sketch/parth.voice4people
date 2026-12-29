@@ -22,6 +22,7 @@ const {
 } = require("./lib/sarvam");
 const { SARVAM_CHAT_MODEL, handleAnalyze } = require("./lib/analyze");
 const { SARVAM_TTS_MODEL, handleSpeak } = require("./lib/tts");
+const { handleSummary } = require("./lib/summary");
 
 /**
  * Simple .env loader (no extra npm packages needed).
@@ -156,6 +157,19 @@ const server = http.createServer((req, res) => {
         sendJson(res, 500, {
           error: "SERVER_ERROR",
           message: "Unexpected server error while generating speech.",
+        });
+      }
+    });
+    return;
+  }
+
+  if (pathname === "/api/summary") {
+    handleSummary(req, res).catch((err) => {
+      console.error("Unhandled error in /api/summary:", err?.message || err);
+      if (!res.headersSent) {
+        sendJson(res, 500, {
+          error: "SERVER_ERROR",
+          message: "Unexpected server error while generating bilingual summaries.",
         });
       }
     });

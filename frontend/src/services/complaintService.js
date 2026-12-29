@@ -11,6 +11,7 @@
  */
 
 import { CATEGORIES } from "../data/mockData";
+import { getCategoryLabel } from "../data/categories";
 import { aiCategoryToFrontendId, aiPriorityToLabel } from "../utils/categoryMapper";
 
 function wait(ms) {
@@ -131,4 +132,97 @@ export async function simulateVoiceComplaint({ categoryId, language }) {
     suggestedWard: selected.sampleWard,
     referenceId: generateReferenceId(),
   };
+}
+
+export function buildFallbackBilingualSummary(draft) {
+  const categoryEn = getCategoryLabel(draft.category, "en") || "Other Civic Issue";
+  const categoryTe = getCategoryLabel(draft.category, "te") || "ఇతర పౌర సమస్య";
+  const priorityEn = aiPriorityToLabel(draft.priority || "normal", "en");
+  const priorityTe = aiPriorityToLabel(draft.priority || "normal", "te");
+
+  const enParts = [
+    `A ${categoryEn.toLowerCase()} complaint has been prepared for ${draft.location}`,
+    draft.landmark ? `(near ${draft.landmark})` : "",
+    draft.duration ? `regarding an issue occurring for ${draft.duration}.` : ".",
+    `Reported problem: ${draft.problem}.`,
+    `Priority: ${priorityEn}. Please review before saving this demo complaint.`,
+  ];
+
+  const teParts = [
+    `${draft.location} ప్రాంతంలో`,
+    draft.landmark ? `(${draft.landmark} సమీపంలో)` : "",
+    draft.duration ? `${draft.duration} నుండి` : "",
+    `${categoryTe} విభాగంలో ఫిర్యాదు సిద్ధం చేయబడింది.`,
+    `సమస్య: ${draft.problem}.`,
+    `ప్రాధాన్యత: ${priorityTe}. ఈ డెమో ఫిర్యాదును సేవ్ చేసే ముందు వివరాలను సరిచూసుకోండి.`,
+  ];
+
+  return {
+    english: {
+      summary: enParts.filter(Boolean).join(" ").replace(/\s+\./g, "."),
+      category: categoryEn,
+      priority: priorityEn,
+      problem: draft.problem || "",
+      location: draft.location || "",
+      landmark: draft.landmark || null,
+      duration: draft.duration || null,
+      citizenName: draft.citizenName || null,
+    },
+    telugu: {
+      summary: teParts.filter(Boolean).join(" "),
+      category: categoryTe,
+      priority: priorityTe,
+      problem: draft.problem || "",
+      location: draft.location || "",
+      landmark: draft.landmark || null,
+      duration: draft.duration || null,
+      citizenName: draft.citizenName || null,
+    },
+    source: "fallback",
+  };
+}
+
+export async function generateBilingualSummary(draft, { isLiveMode = false } = {}) {
+  const fallback = buildFallbackBilingualSummary(draft);
+  if (!isLiveMode) return fallback;
+
+  try {
+    const res = await fetch("/api/summary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        categoryEn: fallback.english.category,
+        categoryTe: fallback.telugu.category,
+        priorityEn: fallback.english.priority,
+        priorityTe: fallback.telugu.priority,
+        problem: draft.problem || "",
+        location: draft.location || "",
+        landmark: draft.landmark || null,
+        duration: draft.duration || null,
+        citizenName: draft.citizenName || null,
+      }),
+    });
+
+    if (!res.ok) return fallback;
+    const data = await res.json();
+    if (!data?.english?.summary || !data?.telugu?.summary) return fallback;
+
+    return {
+      english: {
+        ...fallback.english,
+        ...data.english,
+        category: fallback.english.category,
+        priority: fallback.english.priority,
+      },
+      telugu: {
+        ...fallback.telugu,
+        ...data.telugu,
+        category: fallback.telugu.category,
+        priority: fallback.telugu.priority,
+      },
+      source: "sarvam",
+    };
+  } catch {
+    return fallback;
+  }
 }
