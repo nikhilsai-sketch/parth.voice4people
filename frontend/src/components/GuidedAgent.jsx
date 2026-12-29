@@ -1,0 +1,411 @@
+import { useEffect, useRef, useState } from "react";
+import { CATEGORIES } from "../data/mockData";
+import { AGENT_COPY, OPTIONAL_FIELDS } from "../data/agentCopy";
+import { getCategoryLabel } from "../data/categories";
+import { aiPriorityToLabel } from "../utils/categoryMapper";
+import {
+  CategoryIcon,
+  CheckCircleIcon,
+  MicIcon,
+  ResetIcon,
+  StopIcon,
+} from "./Icons";
+
+function formatTimer(totalSeconds) {
+  const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+  const secs = String(totalSeconds % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+/**
+ * Guided bilingual conversational agent for PARTH – Voice for People.
+ *
+ * Flow:
+ *   1. ask_language  -> Asks which language the citizen wants to speak (English / Telugu)
+ *   2. ask_complaint -> Listens (mic / upload) or accepts typed complaint text
+ *   3. follow_up     -> Asks for missing category, problem, location, landmark, name, duration
+ *                       one by one until all required details are obtained
+ *   4. complete      -> Shows organized summary with Register Now / Edit Full Form / Start Over
+ */
+export default function GuidedAgent({
+  language,
+  phase,
+  currentField,
+  messages,
+  draft,
+  isLiveMode,
+  isRecording,
+  isProcessing,
+  seconds,
+  errorMessage,
+  onSelectLanguage,
+  onSubmitText,
+  onSelectCategory,
+  onSkipField,
+  onStartRecording,
+  onStopRecording,
+  onUploadAudio,
+  onRegisterNow,
+  onEditForm,
+  onRestart,
+}) {
+  const [inputText, setInputText] = useState("");
+  const threadEndRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const copy = AGENT_COPY[language] || AGENT_COPY.en;
+
+  // Scroll smoothly to the newest message whenever the conversation updates
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, phase, isProcessing, isRecording]);
+
+  function handleSend(event) {
+    event.preventDefault();
+    if (isProcessing || isRecording) return;
+    const trimmed = inputText.trim();
+    if (!trimmed) return;
+    setInputText("");
+    onSubmitText(trimmed);
+  }
+
+  function handleFileChange(event) {
+    const file = event.target.files?.[0];
+    if (file && onUploadAudio) {
+      onUploadAudio(file);
+    }
+    event.target.value = "";
+  }
+
+  const activeStepIndex =
+    phase === "ask_language"
+      ? 0
+      : phase === "ask_complaint"
+        ? 1
+        : phase === "follow_up"
+          ? 2
+          : 3;
+
+  const isOptionalField =
+    phase === "follow_up" && OPTIONAL_FIELDS.has(currentField);
+
+  const placeholderKey =
+    phase === "ask_complaint" ? "complaint" : currentField || "default";
+  const placeholder =
+    copy.inputPlaceholder[placeholderKey] || copy.inputPlaceholder.default;
+
+  const stepLabels = [
+    copy.steps.language,
+    copy.steps.complaint,
+    copy.steps.details,
+    copy.steps.review,
+  ];
+
+  const showComposer = phase === "ask_complaint" || phase === "follow_up";
+
+  return (
+    <section className="card agent-shell" aria-label="PARTH Guided Voice Assistant">
+      {/* Top Bar: Progress Stepper + Mode Pill + Restart */}
+      <div className="agent-topbar">
+        <ol className="agent-stepper" aria-label="Conversation progress">
+          {stepLabels.map((label, idx) => {
+            const stateClass =
+              idx < activeStepIndex
+                ? "is-done"
+                : idx === activeStepIndex
+                  ? "is-active"
+                  : "";
+            return (
+              <li key={label} className={`agent-step ${stateClass}`}>
+                <span className="agent-step-dot" aria-hidden="true">
+                  {idx < activeStepIndex ? "✓" : idx + 1}
+                </span>
+                <span className="agent-step-label">{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="agent-topbar-actions">
+          <span className={`pill ${isLiveMode ? "pill-success" : "pill-warning"}`}>
+            {isLiveMode ? copy.liveAiBadge : copy.demoBadge}
+          </span>
+          {phase !== "ask_language" && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                setInputText("");
+                onRestart();
+              }}
+              disabled={isProcessing}
+            >
+              <ResetIcon size={14} />
+              {copy.restartBtn}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Conversation Thread */}
+      <div className="agent-thread" role="log" aria-live="polite">
+        {messages.map((msg) => {
+          const isAgent = msg.role === "agent";
+          return (
+            <div
+              key={msg.id}
+              className={`chat-row ${isAgent ? "is-agent" : "is-user"}`}
+            >
+              {isAgent && (
+                <span className="chat-avatar" aria-hidden="true">
+                  <MicIcon size={16} />
+                </span>
+              )}
+              <div className={`chat-bubble ${isAgent ? "is-agent" : "is-user"}`}>
+                <span className="chat-sender">
+                  {isAgent ? copy.agentLabel : copy.youLabel}
+                </span>
+                <p className="chat-text">{msg.text}</p>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Step 1: Inline Language Selection Buttons */}
+        {phase === "ask_language" && (
+          <div className="agent-quick-panel">
+            <button
+              id="agent-lang-en"
+              type="button"
+              className="agent-lang-card"
+              onClick={() => onSelectLanguage("en")}
+            >
+              <span className="agent-lang-main">English</span>
+              <span className="agent-lang-sub">Speak or type in English</span>
+            </button>
+            <button
+              id="agent-lang-te"
+              type="button"
+              className="agent-lang-card"
+              onClick={() => onSelectLanguage("te")}
+            >
+              <span className="agent-lang-main" lang="te">తెలుగు</span>
+              <span className="agent-lang-sub" lang="te">
+                తెలుగులో మాట్లాడండి లేదా టైప్ చేయండి
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* Quick Category Picker when AI couldn't determine category */}
+        {phase === "follow_up" && currentField === "category" && !isProcessing && (
+          <div className="agent-category-pills">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className="agent-cat-btn"
+                onClick={() => onSelectCategory(cat.id)}
+              >
+                <CategoryIcon categoryId={cat.id} size={18} />
+                <span>{cat.label[language]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Processing / Thinking Indicator */}
+        {isProcessing && (
+          <div className="chat-row is-agent">
+            <span className="chat-avatar" aria-hidden="true">
+              <MicIcon size={16} />
+            </span>
+            <div className="chat-bubble is-agent">
+              <div className="processing-row">
+                <span className="spinner" aria-hidden="true" />
+                <span>{copy.processingLabel}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Live Recording Status */}
+        {isRecording && (
+          <div className="agent-recording-bar" role="status">
+            <span className="rec-dot" aria-hidden="true" />
+            <span>{copy.listeningLabel}</span>
+            <span className="live-timer is-recording">
+              {formatTimer(seconds)} / 00:30
+            </span>
+          </div>
+        )}
+
+        {/* Final Step: Organized Complaint Summary Card */}
+        {phase === "complete" && (
+          <div className="agent-summary-card">
+            <div className="agent-summary-head">
+              <CheckCircleIcon size={20} />
+              <h3>
+                {language === "te"
+                  ? "ఫిర్యాదు సారాంశం (డెమో)"
+                  : "Complaint Summary (Demo)"}
+              </h3>
+            </div>
+
+            <dl className="agent-summary-grid">
+              <div>
+                <dt>{copy.summaryLabels.language}</dt>
+                <dd>{language === "te" ? "తెలుగు (Telugu)" : "English"}</dd>
+              </div>
+              <div>
+                <dt>{copy.summaryLabels.category}</dt>
+                <dd>{getCategoryLabel(draft.category, language)}</dd>
+              </div>
+              <div>
+                <dt>{copy.summaryLabels.priority}</dt>
+                <dd>{aiPriorityToLabel(draft.priority || "normal", language)}</dd>
+              </div>
+              <div>
+                <dt>{copy.summaryLabels.citizenName}</dt>
+                <dd>{draft.citizenName || copy.anonymousText}</dd>
+              </div>
+              <div className="summary-full">
+                <dt>{copy.summaryLabels.location}</dt>
+                <dd>{draft.location}</dd>
+              </div>
+              {draft.landmark && (
+                <div>
+                  <dt>{copy.summaryLabels.landmark}</dt>
+                  <dd>{draft.landmark}</dd>
+                </div>
+              )}
+              {draft.duration && (
+                <div>
+                  <dt>{copy.summaryLabels.duration}</dt>
+                  <dd>{draft.duration}</dd>
+                </div>
+              )}
+              <div className="summary-full">
+                <dt>{copy.summaryLabels.problem}</dt>
+                <dd>{draft.problem}</dd>
+              </div>
+            </dl>
+
+            <div className="agent-summary-actions">
+              <button
+                id="agent-register-btn"
+                type="button"
+                className="btn btn-primary"
+                onClick={onRegisterNow}
+              >
+                {copy.registerBtn}
+              </button>
+              <button
+                id="agent-edit-form-btn"
+                type="button"
+                className="btn btn-outline"
+                onClick={onEditForm}
+              >
+                {copy.editFormBtn}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div ref={threadEndRef} />
+      </div>
+
+      {/* Error Banner */}
+      {errorMessage && (
+        <div className="inline-error-banner agent-error" role="alert">
+          {errorMessage}
+        </div>
+      )}
+
+      {/* Composer Bar: Mic + Upload (live) + Text Input + Send / Skip */}
+      {showComposer && (
+        <form className="agent-composer" onSubmit={handleSend}>
+          <button
+            id="agent-mic-btn"
+            type="button"
+            className={`agent-mic-btn ${isRecording ? "is-recording" : ""}`}
+            onClick={isRecording ? onStopRecording : onStartRecording}
+            disabled={isProcessing}
+            aria-label={isRecording ? copy.stopBtn : copy.micLabel}
+            title={isRecording ? copy.stopBtn : copy.micLabel}
+          >
+            {isRecording ? <StopIcon size={20} /> : <MicIcon size={22} />}
+          </button>
+
+          <input
+            type="text"
+            className="agent-text-input"
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            placeholder={isRecording ? copy.listeningLabel : placeholder}
+            disabled={isRecording || isProcessing}
+            aria-label={placeholder}
+          />
+
+          <div className="agent-composer-btns">
+            {isLiveMode && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*,.wav,.mp3,.ogg,.opus,.m4a,.mp4,.aac,.flac,.webm"
+                  className="sr-only"
+                  onChange={handleFileChange}
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isRecording || isProcessing}
+                >
+                  {copy.uploadBtn}
+                </button>
+              </>
+            )}
+
+            {isOptionalField && (
+              <button
+                id="agent-skip-btn"
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  setInputText("");
+                  onSkipField();
+                }}
+                disabled={isRecording || isProcessing}
+              >
+                {currentField === "citizenName" ? copy.skipNameBtn : copy.skipBtn}
+              </button>
+            )}
+
+            {isRecording ? (
+              <button
+                id="agent-stop-btn"
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={onStopRecording}
+              >
+                <StopIcon size={14} />
+                {copy.stopBtn}
+              </button>
+            ) : (
+              <button
+                id="agent-send-btn"
+                type="submit"
+                className="btn btn-primary btn-sm"
+                disabled={isProcessing || !inputText.trim()}
+              >
+                {copy.sendBtn}
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
