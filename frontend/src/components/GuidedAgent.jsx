@@ -333,24 +333,6 @@ export default function GuidedAgent({
           </div>
         )}
 
-        {/* Live Recording Status */}
-        {isRecording && (
-          <div className="agent-recording-bar" role="status">
-            <span className="rec-dot" aria-hidden="true" />
-            <span>{copy.listeningLabel}</span>
-            <span className="live-timer is-recording">
-              {formatTimer(seconds)}
-            </span>
-            {silenceCountdown !== null && (
-              <span className="silence-countdown">
-                {uiLanguage === "te"
-                  ? `${silenceCountdown}సె లో ఆగుతుంది`
-                  : `Auto-stop in ${silenceCountdown}s`}
-              </span>
-            )}
-          </div>
-        )}
-
         {/* Final Step: Organized Complaint Summary Card */}
         {phase === "complete" && (
           <div className="agent-summary-card">
@@ -464,20 +446,51 @@ export default function GuidedAgent({
         </div>
       )}
 
-      {/* Composer Bar: Mic + Upload (live) + Text Input / Voice Hint + Send / Skip */}
+      {/* Pinned Live Recording Status (always visible while recording) */}
+      {isRecording && (
+        <div className="agent-live-status" role="status" aria-live="polite">
+          <span className="rec-dot" aria-hidden="true" />
+          <span className="rec-badge">
+            {uiLanguage === "te" ? "లైవ్" : "LIVE"}
+          </span>
+          <span className="agent-live-label">{copy.listeningLabel}</span>
+          <div className="waveform waveform--compact is-active" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+          <span className="live-timer is-recording">
+            {formatTimer(seconds)}
+          </span>
+          {silenceCountdown !== null && (
+            <span className="silence-countdown">
+              {uiLanguage === "te"
+                ? `${silenceCountdown}సె లో ఆగుతుంది`
+                : `Auto-stop in ${silenceCountdown}s`}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Composer Bar: Prominent Mic + Upload (live) + Text Input / Voice Hint + Send / Skip */}
       {showComposer && (
         <form className="agent-composer" onSubmit={handleSend}>
-          <button
-            id="agent-mic-btn"
-            type="button"
-            className={`agent-mic-btn ${isRecording ? "is-recording" : ""}`}
-            onClick={isRecording ? onStopRecording : onStartRecording}
-            disabled={isProcessing}
-            aria-label={isRecording ? copy.stopBtn : copy.micLabel}
-            title={isRecording ? copy.stopBtn : copy.micLabel}
-          >
-            {isRecording ? <StopIcon size={20} /> : <MicIcon size={22} />}
-          </button>
+          <div className={`agent-mic-wrap ${isRecording ? "is-recording" : ""}`}>
+            <span className="agent-mic-ring" aria-hidden="true" />
+            <button
+              id="agent-mic-btn"
+              type="button"
+              className={`agent-mic-btn ${isRecording ? "is-recording" : ""}`}
+              onClick={isRecording ? onStopRecording : onStartRecording}
+              disabled={isProcessing}
+              aria-label={isRecording ? copy.stopBtn : copy.micLabel}
+              title={isRecording ? copy.stopBtn : copy.micLabel}
+            >
+              {isRecording ? <StopIcon size={24} /> : <MicIcon size={28} />}
+            </button>
+          </div>
 
           {allowTextSubmit ? (
             <input
