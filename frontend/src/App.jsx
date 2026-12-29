@@ -212,12 +212,12 @@ function buildConfirmationSpeech(complaint, lang) {
 function buildWelcomeSpeechItems() {
   return [
     {
-      text: "Hello! I am PARTH, your civic complaint assistant. Speak your complaint in English, Telugu, or Tenglish, and I will automatically detect your language and reply in the same style.",
+      text: "Hello! I am PARTH, your civic complaint assistant. Speak your complaint in English or Telugu, and I will automatically detect your language and reply in the same style.",
       lang: "en",
       msgId: 1,
     },
     {
-      text: "నమస్కారం! మీ సమస్యను తెలుగు, ఇంగ్లీష్ లేదా టెంగ్లిష్ లో మాట్లాడండి. నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
+      text: "నమస్కారం! మీ సమస్యను తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి. నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
       lang: "te",
       msgId: 1,
     },

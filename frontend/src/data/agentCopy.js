@@ -11,7 +11,7 @@ export const AGENT_COPY = {
       review: "Review",
     },
     welcomeMessage:
-      "Hello! I am PARTH, your civic complaint assistant. Speak or type your complaint in English, Telugu, or Tenglish — I will automatically detect your language and reply in the same style.\n\nనమస్కారం! మీ సమస్యను తెలుగు, ఇంగ్లీష్ లేదా Tenglish లో మాట్లాడండి లేదా టైప్ చేయండి — నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
+      "Hello! I am PARTH, your civic complaint assistant. Speak or type your complaint in English or Telugu — I will automatically detect your language and reply in the same style.\n\nనమస్కారం! మీ సమస్యను తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి — నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
     askComplaint:
       "Please tell me your civic complaint — for example, a problem with roads, garbage, water, drainage, or streetlights.",
     askCategory:
@@ -31,7 +31,7 @@ export const AGENT_COPY = {
     summaryIntro:
       "Thank you! I have collected all the details needed for your demo complaint. Please review the summary below:",
     inputPlaceholder: {
-      complaint: "Speak or type in English, Telugu, or Tenglish…",
+      complaint: "Speak or type in English or Telugu…",
       location: "Enter street, area, village, or city…",
       landmark: "Enter a nearby landmark (optional)…",
       citizenName: "Enter your name (optional)…",
@@ -85,7 +85,7 @@ export const AGENT_COPY = {
       review: "సమీక్ష",
     },
     welcomeMessage:
-      "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీ సమస్యను తెలుగు, ఇంగ్లీష్ లేదా Tenglish లో మాట్లాడండి లేదా టైప్ చేయండి — నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.\n\nHello! Speak or type in English, Telugu, or Tenglish — I will auto-detect your language.",
+      "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీ సమస్యను తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి — నేను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.\n\nHello! Speak or type in English or Telugu — I will auto-detect your language.",
     askComplaint:
       "దయచేసి మీ ప్రజా సమస్యను తెలియజేయండి — రోడ్లు, చెత్త సేకరణ, నీటి కొరత, డ్రైనేజీ లేదా వీధి దీపాలు.",
     askCategory:
@@ -105,7 +105,7 @@ export const AGENT_COPY = {
     summaryIntro:
       "ధన్యవాదాలు! మీ డెమో ఫిర్యాదుకు అవసరమైన అన్ని వివరాలు సేకరించాము. దయచేసి క్రింది వివరాలను సరిచూసుకోండి:",
     inputPlaceholder: {
-      complaint: "తెలుగు, ఇంగ్లీష్ లేదా Tenglish లో మాట్లాడండి లేదా టైప్ చేయండి…",
+      complaint: "తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి…",
       location: "వీధి, ప్రాంతం, గ్రామం లేదా నగరం నమోదు చేయండి…",
       landmark: "సమీప గుర్తును నమోదు చేయండి (ఐచ్ఛికం)…",
       citizenName: "మీ పేరు నమోదు చేయండి (ఐచ్ఛికం)…",
@@ -159,7 +159,7 @@ export const AGENT_COPY = {
       review: "Review",
     },
     welcomeMessage:
-      "Namaskaram! Nenu PARTH, mee civic complaint assistant. Mee problem English, Telugu, leda Tenglish lo cheppandi leda type cheyandi — nenu auto-detect chesi ade language lo reply isthanu.",
+      "Namaskaram! Nenu PARTH, mee civic complaint assistant. Mee problem English leda Telugu lo cheppandi leda type cheyandi — nenu auto-detect chesi ade language lo reply isthanu.",
     askComplaint:
       "Cheppandi, mee civic complaint enti? Roads, garbage, water, drainage, leda streetlights problem emaina unda?",
     askCategory:
@@ -179,7 +179,7 @@ export const AGENT_COPY = {
     summaryIntro:
       "Thank you! Mee demo complaint ki kavalsina anni details teesukunnam. Kinda summary check chesukondi:",
     inputPlaceholder: {
-      complaint: "English, Telugu, leda Tenglish lo cheppandi/type cheyandi…",
+      complaint: "English leda Telugu lo cheppandi/type cheyandi…",
       location: "Street, area, village, leda city type cheyandi…",
       landmark: "Nearby landmark type cheyandi (optional)…",
       citizenName: "Mee peru type cheyandi (optional)…",
