@@ -121,6 +121,36 @@ try {
     1
   );
 
+  const teIn = validateNewComplaint({
+    category: "Garbage collection",
+    problem: "Garbage piling up near park",
+    location: "Duvvada",
+    language: "te-IN",
+  });
+  assert.strictEqual(teIn.ok, true);
+  assert.strictEqual(teIn.data.language, "Telugu");
+
+  const mixed = validateNewComplaint({
+    category: "Roads",
+    problem: "Road lo pedda pothole undi",
+    location: "MG Road",
+    language: "Telugu-English",
+  });
+  assert.strictEqual(mixed.ok, true);
+  assert.strictEqual(mixed.data.language, "Telugu-English");
+
+  // Corrupt JSON error message
+  const badJsonPath = path.join(os.tmpdir(), `parth-corrupt-${Date.now()}.json`);
+  try {
+    fs.writeFileSync(badJsonPath, "{ bad json", "utf8");
+    assert.throws(
+      () => listComplaints({}, badJsonPath),
+      /Invalid JSON in /
+    );
+  } finally {
+    if (fs.existsSync(badJsonPath)) fs.unlinkSync(badJsonPath);
+  }
+
   console.log("ALL_COMPLAINT_SERVICE_TESTS_PASSED");
   console.log("\nExample formatted output:\n");
   console.log(formatted.summaryText);

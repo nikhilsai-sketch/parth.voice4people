@@ -34,7 +34,12 @@ function readDb(filePath = DEFAULT_DB_FILE) {
     return createEmptyDb();
   }
 
-  const parsed = JSON.parse(raw);
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`Invalid JSON in ${filePath}: ${err.message}`);
+  }
   const complaints = Array.isArray(parsed.complaints) ? parsed.complaints : [];
   const nextCounter =
     Number.isInteger(parsed.nextCounter) && parsed.nextCounter >= STARTING_NUMBER

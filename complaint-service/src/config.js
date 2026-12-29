@@ -10,7 +10,18 @@ const DEFAULT_STATUS = "Received (Demo)";
 const ALLOWED_STATUSES = ["Received (Demo)", "Pending"];
 
 // Supported languages for bilingual Telugu & English civic complaints
-const ALLOWED_LANGUAGES = ["English", "Telugu", "en", "te"];
+// (includes BCP-47 codes from Sarvam STT and code-mixed labels from complaint_ai)
+const ALLOWED_LANGUAGES = [
+  "English",
+  "Telugu",
+  "en",
+  "te",
+  "en-IN",
+  "te-IN",
+  "Telugu-English",
+  "English-Telugu",
+  "Mixed",
+];
 
 // Standard reference number prefix and starting number (first ID => PARTH-1001)
 const REFERENCE_PREFIX = "PARTH";

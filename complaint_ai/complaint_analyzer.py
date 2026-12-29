@@ -125,10 +125,19 @@ def _validate_result(result):
             f"AI response is missing required field(s): {', '.join(missing_fields)}"
         )
 
+    # Validate required non-empty text fields.
+    for field in ("language", "problem", "citizen_response"):
+        value = result[field]
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Field '{field}' must be a non-empty string")
+        result[field] = value.strip()
+
     # Validate category (strictly one of the 5 allowed categories or null; never "other").
     category = result["category"]
     if category is not None:
-        normalized_category = str(category).strip().lower()
+        if not isinstance(category, str):
+            raise ValueError(f"Invalid complaint category type: {type(category).__name__}")
+        normalized_category = category.strip().lower()
         if normalized_category == "other":
             raise ValueError("Invalid complaint category: 'other' is not allowed")
         if normalized_category not in CATEGORIES:
@@ -141,16 +150,22 @@ def _validate_result(result):
         if result["category"] is not None:
             raise ValueError("Priority is required when category is provided")
     else:
-        normalized_priority = str(priority).strip().lower()
+        if not isinstance(priority, str):
+            raise ValueError(f"Invalid priority type: {type(priority).__name__}")
+        normalized_priority = priority.strip().lower()
         if normalized_priority not in PRIORITIES:
             raise ValueError(f"Invalid priority: {priority}")
         result["priority"] = normalized_priority
 
-    # Normalize empty optional text fields to null.
+    # Validate and normalize optional text fields (must be string or null).
     for field in ("location", "duration"):
         value = result[field]
-        if isinstance(value, str) and not value.strip():
-            result[field] = None
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            raise ValueError(f"Field '{field}' must be a string or null")
+        stripped = value.strip()
+        result[field] = stripped if stripped else None
 
     # Validate needs_clarification flag.
     if not isinstance(result["needs_clarification"], bool):
@@ -190,6 +205,11 @@ def understand_complaint(complaint):
         "max_tokens": 1000,
     }
 
+    # On sarvam-105b, thinking mode is ON by default and consumes max_tokens.
+    # Disabling it keeps structured JSON extraction fast, cheap, and prevents null/truncated output.
+    if MODEL == "sarvam-105b":
+        payload["reasoning_effort"] = None
+
     try:
         response = requests.post(
             API_URL,
@@ -212,12 +232,24 @@ def understand_complaint(complaint):
             raise RuntimeError(
                 "Sarvam AI rejected the API key. Check SARVAM_API_KEY in your .env file."
             ) from error
+        if status == 404:
+            raise RuntimeError(
+                f"Sarvam AI model '{MODEL}' was not found. Check SARVAM_CHAT_MODEL in your .env file."
+            ) from error
         if status == 429:
             raise RuntimeError(
                 "Too many requests sent to Sarvam AI. Please wait a few seconds and try again."
             ) from error
+        if status == 503:
+            raise RuntimeError(
+                "Sarvam AI is temporarily overloaded. Please try again in a moment."
+            ) from error
         raise RuntimeError(
             f"Sarvam AI API returned HTTP {status}."
+        ) from error
+    except requests.exceptions.RequestException as error:
+        raise RuntimeError(
+            f"Request to Sarvam AI failed: {error}"
         ) from error
 
     try:
@@ -225,6 +257,9 @@ def understand_complaint(complaint):
         ai_result = data["choices"][0]["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError) as error:
         raise ValueError("Unexpected response format received from Sarvam AI") from error
+
+    if not isinstance(ai_result, str) or not ai_result.strip():
+        raise ValueError("Sarvam AI returned an empty or non-text message content")
 
     try:
         result = json.loads(_strip_code_fences(ai_result))
@@ -238,7 +273,11 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    complaint = input("Enter complaint in Telugu or English: ")
+    try:
+        complaint = input("Enter complaint in Telugu or English: ")
+    except (EOFError, KeyboardInterrupt):
+        print("\nCancelled.")
+        sys.exit(0)
 
     try:
         result = understand_complaint(complaint)

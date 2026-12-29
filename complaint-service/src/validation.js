@@ -35,8 +35,11 @@ function normalizeLanguage(raw) {
   const value = cleanText(raw);
   if (!value) return "English";
   const lower = value.toLowerCase();
-  if (lower === "te" || lower === "telugu") return "Telugu";
-  if (lower === "en" || lower === "english") return "English";
+  if (lower === "te" || lower === "te-in" || lower === "telugu") return "Telugu";
+  if (lower === "en" || lower === "en-in" || lower === "english") return "English";
+  if (lower === "telugu-english" || lower === "english-telugu" || lower === "mixed") {
+    return "Telugu-English";
+  }
   return value;
 }
 
