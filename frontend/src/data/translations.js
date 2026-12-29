@@ -19,12 +19,15 @@ export const TRANSLATIONS = {
       dashboard: 'My Demo Complaints | PARTH – Voice for People (Demo)',
     },
 
-    demoBannerTitle: 'Demo Mode Only – Not Officially Submitted',
+    demoBannerTitle: 'PARTH Demo Mode',
+    demoBannerBadge: 'Demonstration',
     demoBannerBody:
-      'This module saves complaint details temporarily in your browser (LocalStorage) for demonstration. Complaints are NOT sent to any government department and there is no official verification or tracking.',
+      'You can register and review a sample civic complaint using PARTH.',
+    demoBannerFootnote:
+      'Your complaint is saved locally on this device for demonstration purposes. It is not officially submitted to any government department.',
 
     // Form View
-    formHeading: 'Register a Demo Complaint',
+    formHeading: 'Register Your Complaint',
     formSubtitle:
       'Fill in the details below to practice organizing a civic complaint. Fields marked Required must be completed.',
     formNote:
@@ -135,12 +138,15 @@ export const TRANSLATIONS = {
       dashboard: 'నా డెమో ఫిర్యాదులు | PARTH – ప్రజల గొంతుక (డెమో)',
     },
 
-    demoBannerTitle: 'డెమో మోడ్ మాత్రమే – అధికారికంగా సమర్పించబడలేదు',
+    demoBannerTitle: 'PARTH డెమో మోడ్',
+    demoBannerBadge: 'ప్రదర్శన',
     demoBannerBody:
-      'ఈ మాడ్యూల్ ప్రదర్శన కోసం మాత్రమే మీ బ్రౌజర్ (LocalStorage) లో ఫిర్యాదు వివరాలను తాత్కాలికంగా నిల్వ చేస్తుంది. ఈ ఫిర్యాదులు ఏ ప్రభుత్వ శాఖకూ పంపబడవు మరియు అధికారిక ధృవీకరణ లేదా ట్రాకింగ్ ఉండదు.',
+      'PARTH ద్వారా మీరు ఒక నమూనా పౌర ఫిర్యాదును నమోదు చేసి సమీక్షించవచ్చు.',
+    demoBannerFootnote:
+      'మీ ఫిర్యాదు ప్రదర్శన కోసం మాత్రమే ఈ పరికరంలో స్థానికంగా నిల్వ చేయబడుతుంది. ఇది ఏ ప్రభుత్వ శాఖకూ అధికారికంగా సమర్పించబడలేదు.',
 
     // Form View
-    formHeading: 'డెమో ఫిర్యాదు నమోదు చేయండి',
+    formHeading: 'మీ ఫిర్యాదును నమోదు చేయండి',
     formSubtitle:
       'పౌర ఫిర్యాదు వివరాలను నమోదు చేయడానికి క్రింది ఫారాన్ని పూరించండి. తప్పనిసరి అని గుర్తించిన గదులను తప్పకుండా నింపాలి.',
     formNote:

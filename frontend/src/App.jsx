@@ -1335,7 +1335,9 @@ export default function App() {
           >
             <DemoNotice
               title={regT.demoBannerTitle}
+              badge={regT.demoBannerBadge}
               body={regT.demoBannerBody}
+              footnote={regT.demoBannerFootnote}
             />
           </div>
         )}
