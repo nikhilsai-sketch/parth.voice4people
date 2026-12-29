@@ -37,6 +37,10 @@ import {
 } from "./utils/audioChunker";
 import { generateReferenceNumber } from "./utils/referenceNumber";
 import {
+  SILENCE_TIMEOUT_MS,
+  startSilenceDetector,
+} from "./utils/silenceDetector";
+import {
   isLocalStorageAvailable,
   loadComplaints,
   loadLanguage,
@@ -257,6 +261,7 @@ export default function App() {
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [silenceCountdown, setSilenceCountdown] = useState(null);
   const [voiceError, setVoiceError] = useState("");
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [autoListen, setAutoListen] = useState(true);
@@ -273,6 +278,8 @@ export default function App() {
   const mediaStreamRef = useRef(null);
   const chunksRef = useRef([]);
   const recordingStartedAtRef = useRef(0);
+  const silenceDetectorStopRef = useRef(null);
+  const discardRecordingRef = useRef(false);
   const mountedRef = useRef(true);
   const speechRunRef = useRef(0);
   const draftRunRef = useRef(0);
@@ -303,6 +310,7 @@ export default function App() {
   const activeViewRef = useRef(activeView);
   const phaseRef = useRef(phase);
   const languageRef = useRef(language);
+  const uiLangRef = useRef(uiLang);
   const currentFieldRef = useRef(currentField);
 
   useEffect(() => {
@@ -313,6 +321,7 @@ export default function App() {
     activeViewRef.current = activeView;
     phaseRef.current = phase;
     languageRef.current = language;
+    uiLangRef.current = uiLang;
     currentFieldRef.current = currentField;
   });
 
@@ -365,7 +374,18 @@ export default function App() {
     return () => clearInterval(timerId);
   }, [isRecording]);
 
+  function stopSilenceMonitor() {
+    if (silenceDetectorStopRef.current) {
+      silenceDetectorStopRef.current();
+      silenceDetectorStopRef.current = null;
+    }
+    if (mountedRef.current) {
+      setSilenceCountdown(null);
+    }
+  }
+
   function stopStreamTracks() {
+    stopSilenceMonitor();
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach((track) => track.stop());
       mediaStreamRef.current = null;
@@ -914,9 +934,15 @@ export default function App() {
         const elapsedSeconds = recordingStartedAtRef.current
           ? (Date.now() - recordingStartedAtRef.current) / 1000
           : 0;
+        const shouldDiscard = discardRecordingRef.current;
+        discardRecordingRef.current = false;
         recordingStartedAtRef.current = 0;
         stopStreamTracks();
         mediaRecorderRef.current = null;
+
+        if (shouldDiscard) {
+          return;
+        }
 
         if (blob.size === 0) {
           setVoiceError("Recording was empty. Please try again.");
@@ -930,9 +956,43 @@ export default function App() {
         processLiveAudioRef.current?.(file, { elapsedSeconds });
       });
 
+      discardRecordingRef.current = false;
+      setSilenceCountdown(null);
       recordingStartedAtRef.current = Date.now();
       recorder.start();
       setIsRecording(true);
+
+      // Automatically stop recording if the user does not speak for more than 5 seconds
+      silenceDetectorStopRef.current = startSilenceDetector(stream, {
+        silenceTimeoutMs: SILENCE_TIMEOUT_MS,
+        onCountdown: (remainingSec) => {
+          if (mountedRef.current) {
+            setSilenceCountdown(remainingSec);
+          }
+        },
+        onSilence: ({ hadSpeech }) => {
+          silenceDetectorStopRef.current = null;
+          if (!mountedRef.current) return;
+          setSilenceCountdown(null);
+          if (mediaRecorderRef.current?.state !== "recording") return;
+
+          if (!hadSpeech) {
+            discardRecordingRef.current = true;
+            setIsRecording(false);
+            mediaRecorderRef.current.stop();
+            setVoiceError(
+              uiLangRef.current === "te"
+                ? "5 సెకన్లుగా మాటలు వినిపించలేదు. మాట్లాడటానికి సిద్ధమైనప్పుడు మైక్‌పై నొక్కండి."
+                : "No speech detected for 5 seconds. Tap the mic when you're ready to speak.",
+            );
+            return;
+          }
+
+          discardRecordingRef.current = false;
+          setIsRecording(false);
+          mediaRecorderRef.current.stop();
+        },
+      });
     } catch (err) {
       stopStreamTracks();
       const isDenied =
@@ -954,6 +1014,7 @@ export default function App() {
 
   async function handleStopRecording() {
     if (!isRecording) return;
+    stopSilenceMonitor();
     setIsRecording(false);
 
     if (isLiveModeRef.current && mediaRecorderRef.current?.state === "recording") {
@@ -1017,7 +1078,9 @@ export default function App() {
 
   function handleRestartAgent() {
     haltVoicePlayback();
+    stopSilenceMonitor();
     if (mediaRecorderRef.current?.state === "recording") {
+      discardRecordingRef.current = true;
       mediaRecorderRef.current.stop();
     }
     stopStreamTracks();
@@ -1239,6 +1302,7 @@ export default function App() {
               isRecording={isRecording}
               isProcessing={isProcessing}
               seconds={seconds}
+              silenceCountdown={silenceCountdown}
               errorMessage={voiceError}
               voiceEnabled={voiceEnabled}
               autoListen={autoListen}

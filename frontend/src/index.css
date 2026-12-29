@@ -1850,6 +1850,7 @@ textarea:focus-visible {
 /* Recording Status Strip */
 .agent-recording-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
   padding: 0.65rem 0.95rem;
@@ -1860,6 +1861,22 @@ textarea:focus-visible {
   font-size: 0.86rem;
   font-weight: 600;
   margin-left: 42px;
+}
+
+.silence-countdown {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-dark);
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .silence-countdown {
+  background: rgba(15, 23, 42, 0.55);
 }
 
 .rec-dot {

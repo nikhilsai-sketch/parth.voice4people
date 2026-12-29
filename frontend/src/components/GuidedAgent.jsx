@@ -43,6 +43,7 @@ export default function GuidedAgent({
   isRecording,
   isProcessing,
   seconds,
+  silenceCountdown = null,
   errorMessage,
   voiceEnabled = true,
   autoListen = true,
@@ -340,6 +341,13 @@ export default function GuidedAgent({
             <span className="live-timer is-recording">
               {formatTimer(seconds)}
             </span>
+            {silenceCountdown !== null && (
+              <span className="silence-countdown">
+                {uiLanguage === "te"
+                  ? `${silenceCountdown}సె లో ఆగుతుంది`
+                  : `Auto-stop in ${silenceCountdown}s`}
+              </span>
+            )}
           </div>
         )}
 
