@@ -6,7 +6,7 @@
 
 export const CATEGORIES = [
   {
-    id: "roads",
+    id: "roads_footpaths",
     label: { en: "Damaged Roads", te: "దెబ్బతిన్న రోడ్లు" },
     shortDesc: { en: "Potholes & cracks", te: "గుంతలు & పగుళ్లు" },
     department: { en: "Roads & Buildings Dept.", te: "రోడ్లు & భవనాల శాఖ" },
@@ -23,7 +23,7 @@ export const CATEGORIES = [
     sampleWard: "Ward 14",
   },
   {
-    id: "garbage",
+    id: "sanitation_garbage",
     label: { en: "Garbage Collection", te: "చెత్త సేకరణ" },
     shortDesc: { en: "Overflowing bins", te: "నిండిపోయిన చెత్త డబ్బాలు" },
     department: { en: "Sanitation Wing", te: "పారిశుధ్య విభాగం" },
@@ -40,7 +40,7 @@ export const CATEGORIES = [
     sampleWard: "Ward 22",
   },
   {
-    id: "water",
+    id: "water_supply",
     label: { en: "Water Shortage", te: "నీటి కొరత" },
     shortDesc: { en: "Low pressure / supply", te: "సరఫరా అంతరాయం" },
     department: { en: "Water Supply Board", te: "నీటి సరఫరా బోర్డు" },
@@ -57,7 +57,7 @@ export const CATEGORIES = [
     sampleWard: "Ward 09",
   },
   {
-    id: "drainage",
+    id: "drainage_sewage",
     label: { en: "Drainage", te: "డ్రైనేజీ సమస్య" },
     shortDesc: { en: "Blocked or overflowing", te: "మూసుకుపోయిన కాలువలు" },
     department: { en: "Drainage & Sewerage Dept.", te: "డ్రైనేజీ & మురుగునీటి శాఖ" },

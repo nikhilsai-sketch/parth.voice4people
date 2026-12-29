@@ -145,12 +145,16 @@ export function CheckCircleIcon({ size = 18 }) {
 export function CategoryIcon({ categoryId, size = 24 }) {
   switch (categoryId) {
     case "roads":
+    case "roads_footpaths":
       return <RoadIcon size={size} />;
     case "garbage":
+    case "sanitation_garbage":
       return <GarbageIcon size={size} />;
     case "water":
+    case "water_supply":
       return <WaterIcon size={size} />;
     case "drainage":
+    case "drainage_sewage":
       return <DrainageIcon size={size} />;
     case "streetlights":
       return <StreetlightIcon size={size} />;
