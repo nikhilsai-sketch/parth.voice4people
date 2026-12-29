@@ -1,21 +1,26 @@
 import { MicIcon } from "./Icons";
-import LanguageSelector from "./LanguageSelector";
 
 /**
  * Top navigation header combining:
  *  - Brand title & tagline ("Your Voice, Your City")
  *  - Unified navigation (Voice Assistant | Register Complaint | My Demo Complaints [count])
- *  - English / తెలుగు language toggle
+ *  - Read-only Auto-Detect / Detected Language badge (no manual selection needed)
  */
 export default function Header({
   language,
-  onLanguageChange,
+  detectedLanguage,
   activeView,
   onNavigate,
   complaintCount,
   voiceCopy,
   regT,
 }) {
+  const detectLabel = detectedLanguage
+    ? detectedLanguage === "te"
+      ? "గుర్తించిన భాష: తెలుగు"
+      : "Detected: English"
+    : "Auto-Detect • ఆటో";
+
   return (
     <header className="site-header">
       <a href="#main-content" className="skip-link visually-hidden">
@@ -73,7 +78,14 @@ export default function Header({
             </button>
           </nav>
 
-          <LanguageSelector language={language} onChange={onLanguageChange} />
+          <span
+            className={`lang-detect-pill ${detectedLanguage ? "is-detected" : ""}`}
+            aria-live="polite"
+            title="Language is automatically detected from your speech or text"
+          >
+            <span className="lang-detect-dot" aria-hidden="true" />
+            <span>{detectLabel}</span>
+          </span>
         </div>
       </div>
     </header>

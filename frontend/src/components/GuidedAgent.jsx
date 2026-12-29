@@ -20,17 +20,18 @@ function formatTimer(totalSeconds) {
 }
 
 /**
- * Guided bilingual conversational agent for PARTH – Voice for People.
+ * Guided auto-detecting bilingual conversational agent for PARTH – Voice for People.
  *
  * Flow:
- *   1. ask_language  -> Asks which language the citizen wants to speak (English / Telugu)
- *   2. ask_complaint -> Listens (mic / upload) or accepts typed complaint text
- *   3. follow_up     -> Asks for missing category, problem, location, landmark, name, duration
- *                       one by one until all required details are obtained
- *   4. complete      -> Shows organized summary with Register Now / Edit Full Form / Start Over
+ *   1. ask_complaint -> Listens (mic / upload) or accepts typed complaint in English or Telugu,
+ *                       automatically detecting the citizen's language with Sarvam AI
+ *   2. follow_up     -> Asks for missing category, problem, location, landmark, name, duration
+ *                       in the detected language until all required details are obtained
+ *   3. complete      -> Shows organized summary with Register Now / Edit Full Form / Start Over
  */
 export default function GuidedAgent({
   language,
+  detectedLanguage = null,
   phase,
   currentField,
   messages,
@@ -49,7 +50,6 @@ export default function GuidedAgent({
   onStopSpeaking,
   onSpeakMessage,
   onHearWelcome,
-  onSelectLanguage,
   onSubmitText,
   onSelectCategory,
   onSkipField,
@@ -89,13 +89,7 @@ export default function GuidedAgent({
   }
 
   const activeStepIndex =
-    phase === "ask_language"
-      ? 0
-      : phase === "ask_complaint"
-        ? 1
-        : phase === "follow_up"
-          ? 2
-          : 3;
+    phase === "ask_complaint" ? 0 : phase === "follow_up" ? 1 : 2;
 
   const isOptionalField =
     phase === "follow_up" && OPTIONAL_FIELDS.has(currentField);
@@ -106,7 +100,6 @@ export default function GuidedAgent({
     copy.inputPlaceholder[placeholderKey] || copy.inputPlaceholder.default;
 
   const stepLabels = [
-    copy.steps.language,
     copy.steps.complaint,
     copy.steps.details,
     copy.steps.review,
@@ -115,6 +108,8 @@ export default function GuidedAgent({
   const showComposer =
     phase === "ask_complaint" || phase === "follow_up" || phase === "complete";
   const allowTextSubmit = phase === "ask_complaint" || phase === "follow_up";
+  const showStartGreetingCta =
+    phase === "ask_complaint" && messages.length === 1;
 
   return (
     <section className="card agent-shell" aria-label="PARTH Guided Voice Assistant">
@@ -177,10 +172,19 @@ export default function GuidedAgent({
               {copy.stopSpeakingBtn}
             </button>
           )}
+          <span
+            className={`lang-detect-pill ${detectedLanguage ? "is-detected" : ""}`}
+            aria-live="polite"
+          >
+            <span className="lang-detect-dot" aria-hidden="true" />
+            <span>
+              {detectedLanguage ? copy.detectedLangBadge : copy.autoDetectBadge}
+            </span>
+          </span>
           <span className={`pill ${isLiveMode ? "pill-success" : "pill-warning"}`}>
             {isLiveMode ? copy.liveAiBadge : copy.demoBadge}
           </span>
-          {phase !== "ask_language" && (
+          {messages.length > 1 && (
             <button
               type="button"
               className="btn btn-outline btn-sm"
@@ -247,56 +251,32 @@ export default function GuidedAgent({
           );
         })}
 
-        {/* Step 1: Inline Language Selection Buttons + Voice Start */}
-        {phase === "ask_language" && (
-          <>
-            <div className="agent-quick-panel">
+        {/* Initial Greeting Voice CTA (unlocks browser audio + hands-free listening) */}
+        {showStartGreetingCta && (
+          <div className="agent-step1-actions">
+            {onHearWelcome && (
               <button
-                id="agent-lang-en"
+                id="agent-hear-welcome-btn"
                 type="button"
-                className="agent-lang-card"
-                onClick={() => onSelectLanguage("en")}
+                className="btn btn-outline btn-sm"
+                onClick={isSpeaking && onStopSpeaking ? onStopSpeaking : onHearWelcome}
+                disabled={isRecording || isProcessing}
               >
-                <span className="agent-lang-main">English</span>
-                <span className="agent-lang-sub">Speak or type in English</span>
+                {isSpeaking ? <StopIcon size={13} /> : <VolumeIcon size={15} />}
+                {isSpeaking ? copy.stopSpeakingBtn : copy.hearWelcomeBtn}
               </button>
-              <button
-                id="agent-lang-te"
-                type="button"
-                className="agent-lang-card"
-                onClick={() => onSelectLanguage("te")}
-              >
-                <span className="agent-lang-main" lang="te">తెలుగు</span>
-                <span className="agent-lang-sub" lang="te">
-                  తెలుగులో మాట్లాడండి లేదా టైప్ చేయండి
-                </span>
-              </button>
-            </div>
-            <div className="agent-step1-actions">
-              {onHearWelcome && (
-                <button
-                  id="agent-hear-welcome-btn"
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={isSpeaking && onStopSpeaking ? onStopSpeaking : onHearWelcome}
-                  disabled={isRecording || isProcessing}
-                >
-                  {isSpeaking ? <StopIcon size={13} /> : <VolumeIcon size={15} />}
-                  {isSpeaking ? copy.stopSpeakingBtn : copy.hearWelcomeBtn}
-                </button>
-              )}
-              <button
-                id="agent-speak-lang-btn"
-                type="button"
-                className={`btn btn-sm ${isRecording ? "btn-danger" : "btn-primary"}`}
-                onClick={isRecording ? onStopRecording : onStartRecording}
-                disabled={isProcessing}
-              >
-                {isRecording ? <StopIcon size={13} /> : <MicIcon size={15} />}
-                {isRecording ? copy.stopBtn : copy.speakLangBtn}
-              </button>
-            </div>
-          </>
+            )}
+            <button
+              id="agent-speak-start-btn"
+              type="button"
+              className={`btn btn-sm ${isRecording ? "btn-danger" : "btn-primary"}`}
+              onClick={isRecording ? onStopRecording : onStartRecording}
+              disabled={isProcessing}
+            >
+              {isRecording ? <StopIcon size={13} /> : <MicIcon size={15} />}
+              {isRecording ? copy.stopBtn : copy.micLabel}
+            </button>
+          </div>
         )}
 
         {/* Quick Category Picker when AI couldn't determine category */}

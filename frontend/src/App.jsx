@@ -89,11 +89,26 @@ function matchCategoryFromText(text) {
   return "";
 }
 
-function detectLanguageCommand(text) {
-  const lower = String(text || "").toLowerCase();
-  if (/(\btelugu\b|తెలుగు|తెలుగులో)/.test(lower)) return "te";
-  if (/(\benglish\b|ఇంగ్లీష్|ఇంగ్లీషు|ఆంగ్లం)/.test(lower)) return "en";
-  return "";
+function resolveDetectedLanguage({
+  text = "",
+  sttLanguageCode = null,
+  aiLanguage = null,
+  fallback = "en",
+} = {}) {
+  const sample = String(text || "");
+  if (/[\u0C00-\u0C7F]/.test(sample)) {
+    return "te";
+  }
+
+  const sttCode = String(sttLanguageCode || "").trim().toLowerCase();
+  if (sttCode === "te-in" || sttCode === "te") return "te";
+  if (sttCode === "en-in" || sttCode === "en") return "en";
+
+  const aiLang = String(aiLanguage || "").trim().toLowerCase();
+  if (/telugu|^te(-in)?$|తెలుగు/.test(aiLang)) return "te";
+  if (/english|^en(-in)?$/.test(aiLang)) return "en";
+
+  return fallback === "te" ? "te" : "en";
 }
 
 function isSkipCommand(text) {
@@ -157,12 +172,12 @@ function buildConfirmationSpeech(complaint, lang) {
 function buildWelcomeSpeechItems() {
   return [
     {
-      text: "Hello! I am PARTH, your civic complaint assistant. Which language would you like to speak? Please say English or Telugu.",
+      text: "Hello! I am PARTH, your civic complaint assistant. Just speak your complaint in English or Telugu, and I will automatically detect your language and reply in the same language.",
       lang: "en",
       msgId: 1,
     },
     {
-      text: "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీరు ఏ భాషలో మాట్లాడాలనుకుంటున్నారు? దయచేసి తెలుగు లేదా ఇంగ్లీష్ అని చెప్పండి.",
+      text: "నమస్కారం! మీ సమస్యను తెలుగులో లేదా ఇంగ్లీష్‌లో మాట్లాడండి. నేను మీ భాషను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
       lang: "te",
       msgId: 1,
     },
@@ -171,21 +186,21 @@ function buildWelcomeSpeechItems() {
 
 /**
  * Unified PARTH – Voice for People application.
- * Starts with the Guided Conversational Agent:
- *   1. Asks which language the citizen wants to speak (English / Telugu)
- *   2. Collects the complaint (Live Sarvam STT + AI, or Demo Mode fallback)
- *   3. Keeps asking follow-up questions (category, problem, location, landmark,
- *      citizen name, duration) until all required info is obtained
+ * Starts directly with the Auto-Detecting Guided Voice Agent:
+ *   1. Listens in English or Telugu using Sarvam Saaras v4 auto-detection (no manual picker)
+ *   2. Replies and asks follow-up questions in the exact detected language
+ *   3. Collects category, problem, location, landmark, citizen name, and duration
  *   4. Registers directly into My Demo Complaints with a PARTH-YYYY-XXXXXX ID
  */
 export default function App() {
   const [language, setLanguage] = useState(() => loadLanguage());
+  const [detectedLanguage, setDetectedLanguage] = useState(null); // null | 'en' | 'te'
   const [activeView, setActiveView] = useState("voice"); // 'voice' | 'form' | 'confirmation' | 'dashboard'
   const [isLiveMode, setIsLiveMode] = useState(false);
 
   // Guided Agent state
   const msgIdRef = useRef(2);
-  const [phase, setPhase] = useState("ask_language"); // 'ask_language' | 'ask_complaint' | 'follow_up' | 'complete'
+  const [phase, setPhase] = useState("ask_complaint"); // 'ask_complaint' | 'follow_up' | 'complete'
   const [messages, setMessages] = useState(() => [
     { id: 1, role: "agent", text: AGENT_COPY.en.welcomeMessage },
   ]);
@@ -411,7 +426,7 @@ export default function App() {
 
   function handleSpeakMessage(msg) {
     if (!msg?.text) return;
-    if (msg.id === 1 && phaseRef.current === "ask_language") {
+    if (msg.id === 1 && messages.length === 1) {
       speakQueue(buildWelcomeSpeechItems(), {
         autoListenAfter: false,
         forceSpeak: true,
@@ -443,6 +458,15 @@ export default function App() {
       ],
       { autoListenAfter: false, forceSpeak: true },
     );
+  }
+
+  function applyDetectedLanguage(nextLang) {
+    const clean = nextLang === "te" ? "te" : "en";
+    languageRef.current = clean;
+    setDetectedLanguage(clean);
+    setLanguage(clean);
+    saveLanguage(clean);
+    return clean;
   }
 
   function appendMessages(newItems) {
@@ -490,11 +514,6 @@ export default function App() {
     );
   }
 
-  function handleLanguageChange(nextLanguage) {
-    setLanguage(nextLanguage);
-    saveLanguage(nextLanguage);
-  }
-
   function handleNavigate(nextView) {
     haltVoicePlayback();
     if (mediaRecorderRef.current?.state === "recording") {
@@ -506,26 +525,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
-  // Step 1: User selects language in the agent greeting
-  function handleAgentSelectLanguage(nextLanguage) {
-    haltVoicePlayback();
-    setLanguage(nextLanguage);
-    saveLanguage(nextLanguage);
-    setVoiceError("");
-    const nextCopy = AGENT_COPY[nextLanguage];
-    const [, agentMsg] = appendMessages([
-      { role: "user", text: nextLanguage === "te" ? "తెలుగు (Telugu)" : "English" },
-      { role: "agent", text: nextCopy.askComplaint },
-    ]);
-    setPhase("ask_complaint");
-    speakQueue(
-      [{ text: nextCopy.askComplaint, lang: nextLanguage, msgId: agentMsg.id }],
-      { autoListenAfter: true },
-    );
-  }
-
-  // Step 2: Process initial complaint text (typed, transcribed from live audio, or demo)
-  async function handleInitialComplaint(text, demoResult = null) {
+  // Step 1: Process initial complaint text (typed, transcribed with auto-detect, or demo)
+  async function handleInitialComplaint(
+    text,
+    demoResult = null,
+    sttLanguageCode = null,
+  ) {
     const cleanText = String(text || "").trim();
     if (!cleanText) return;
 
@@ -533,7 +538,15 @@ export default function App() {
     setVoiceError("");
     appendMessages([{ role: "user", text: cleanText }]);
     setIsProcessing(true);
-    const activeLang = languageRef.current;
+
+    // Detect language from script / Sarvam STT before calling AI analyzer
+    let activeLang = applyDetectedLanguage(
+      resolveDetectedLanguage({
+        text: cleanText,
+        sttLanguageCode,
+        fallback: languageRef.current,
+      }),
+    );
 
     try {
       let nextDraft = {
@@ -558,7 +571,17 @@ export default function App() {
         aiReply = demoResult.aiMessage;
       } else if (isLiveModeRef.current) {
         try {
-          const analysis = await analyzeComplaintText(cleanText, activeLang);
+          const analysis = await analyzeComplaintText(cleanText, activeLang, {
+            languageHint: activeLang,
+          });
+          activeLang = applyDetectedLanguage(
+            resolveDetectedLanguage({
+              text: cleanText,
+              sttLanguageCode,
+              aiLanguage: analysis.detectedLanguage,
+              fallback: activeLang,
+            }),
+          );
           nextDraft = {
             ...EMPTY_DRAFT,
             category: analysis.categoryId || matchCategoryFromText(cleanText),
@@ -581,7 +604,8 @@ export default function App() {
 
       if (aiReply) {
         const [aiMsg] = appendMessages([{ role: "agent", text: aiReply }]);
-        prefixSpeech.push({ text: aiReply, lang: activeLang, msgId: aiMsg.id });
+        const replyLang = /[\u0C00-\u0C7F]/.test(aiReply) ? "te" : activeLang;
+        prefixSpeech.push({ text: aiReply, lang: replyLang, msgId: aiMsg.id });
       }
 
       advanceQueue(queue, activeLang, nextDraft, prefixSpeech);
@@ -590,15 +614,21 @@ export default function App() {
     }
   }
 
-  // Step 3: Process follow-up answers and keep asking until required info is valid
-  function handleFollowUpAnswer(text) {
+  // Step 2: Process follow-up answers and keep asking in the detected language until valid
+  function handleFollowUpAnswer(text, sttLanguageCode = null) {
     const value = String(text || "").trim();
     const field = pendingFields[0];
     if (!field || !value) return;
 
     haltVoicePlayback();
     setVoiceError("");
-    const activeLang = languageRef.current;
+    const activeLang = applyDetectedLanguage(
+      resolveDetectedLanguage({
+        text: value,
+        sttLanguageCode,
+        fallback: languageRef.current,
+      }),
+    );
     const copy = AGENT_COPY[activeLang] || AGENT_COPY.en;
     appendMessages([{ role: "user", text: value }]);
 
@@ -680,12 +710,11 @@ export default function App() {
     setVoiceError("");
     setIsProcessing(true);
     const activePhase = phaseRef.current;
-    const activeLang = languageRef.current;
     const activeField = currentFieldRef.current;
-    const sttLang = activePhase === "ask_language" ? "unknown" : activeLang;
 
     try {
-      const stt = await transcribeAudioFile(audioFile, sttLang);
+      // Always use "unknown" so Sarvam Saaras v4 auto-detects the spoken language on every turn
+      const stt = await transcribeAudioFile(audioFile, "unknown");
       if (!stt.transcript) {
         setVoiceError(
           "No clear speech was detected. Please try speaking closer to the microphone or type your reply.",
@@ -693,38 +722,16 @@ export default function App() {
         return;
       }
 
-      if (activePhase === "ask_language") {
-        const picked = detectLanguageCommand(stt.transcript);
-        if (picked) {
-          handleAgentSelectLanguage(picked);
-        } else {
-          const retryText =
-            "I didn't catch the language. Please say English or Telugu. / దయచేసి తెలుగు లేదా ఇంగ్లీష్ అని చెప్పండి.";
-          const [, retryMsg] = appendMessages([
-            { role: "user", text: stt.transcript },
-            { role: "agent", text: retryText },
-          ]);
-          speakQueue(
-            [
-              {
-                text: "I didn't catch the language. Please say English or Telugu.",
-                lang: "en",
-                msgId: retryMsg.id,
-              },
-              {
-                text: "దయచేసి తెలుగు లేదా ఇంగ్లీష్ అని చెప్పండి.",
-                lang: "te",
-                msgId: retryMsg.id,
-              },
-            ],
-            { autoListenAfter: true },
-          );
-        }
-        return;
-      }
+      const detectedLang = applyDetectedLanguage(
+        resolveDetectedLanguage({
+          text: stt.transcript,
+          sttLanguageCode: stt.languageCode,
+          fallback: languageRef.current,
+        }),
+      );
 
       if (activePhase === "ask_complaint") {
-        await handleInitialComplaint(stt.transcript);
+        await handleInitialComplaint(stt.transcript, null, stt.languageCode);
         return;
       }
 
@@ -732,7 +739,7 @@ export default function App() {
         if (OPTIONAL_FIELDS.has(activeField) && isSkipCommand(stt.transcript)) {
           handleAgentSkipField();
         } else {
-          handleFollowUpAnswer(stt.transcript);
+          handleFollowUpAnswer(stt.transcript, stt.languageCode);
         }
         return;
       }
@@ -743,12 +750,12 @@ export default function App() {
         } else if (isRestartCommand(stt.transcript)) {
           handleRestartAgent();
         } else {
-          const hint = (AGENT_COPY[activeLang] || AGENT_COPY.en).voiceRegisterHint;
+          const hint = (AGENT_COPY[detectedLang] || AGENT_COPY.en).voiceRegisterHint;
           const [, retryMsg] = appendMessages([
             { role: "user", text: stt.transcript },
             { role: "agent", text: hint },
           ]);
-          speakQueue([{ text: hint, lang: activeLang, msgId: retryMsg.id }], {
+          speakQueue([{ text: hint, lang: detectedLang, msgId: retryMsg.id }], {
             autoListenAfter: true,
           });
         }
@@ -849,9 +856,7 @@ export default function App() {
     // Demo Mode fallback when SARVAM_API_KEY isn't configured
     const activePhase = phaseRef.current;
     const activeLang = languageRef.current;
-    if (activePhase === "ask_language") {
-      handleAgentSelectLanguage(activeLang);
-    } else if (activePhase === "ask_complaint") {
+    if (activePhase === "ask_complaint") {
       setIsProcessing(true);
       try {
         const demo = await simulateVoiceComplaint({
@@ -916,7 +921,8 @@ export default function App() {
     setVoiceError("");
     setDraft(EMPTY_DRAFT);
     setPendingFields([]);
-    setPhase("ask_language");
+    setDetectedLanguage(null);
+    setPhase("ask_complaint");
     msgIdRef.current = 2;
     setMessages([{ id: 1, role: "agent", text: AGENT_COPY.en.welcomeMessage }]);
   }
@@ -1003,7 +1009,7 @@ export default function App() {
     <div id="top" className="app-shell">
       <Header
         language={language}
-        onLanguageChange={handleLanguageChange}
+        detectedLanguage={detectedLanguage}
         activeView={activeView}
         onNavigate={handleNavigate}
         complaintCount={complaints.length}
@@ -1031,6 +1037,7 @@ export default function App() {
           <div className="container--narrow stack">
             <GuidedAgent
               language={language}
+              detectedLanguage={detectedLanguage}
               phase={phase}
               currentField={currentField}
               messages={messages}
@@ -1049,7 +1056,6 @@ export default function App() {
               onStopSpeaking={haltVoicePlayback}
               onSpeakMessage={handleSpeakMessage}
               onHearWelcome={handleHearWelcome}
-              onSelectLanguage={handleAgentSelectLanguage}
               onSubmitText={handleAgentSubmitText}
               onSelectCategory={handleAgentSelectCategory}
               onSkipField={handleAgentSkipField}

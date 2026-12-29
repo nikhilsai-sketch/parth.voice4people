@@ -6,15 +6,14 @@
 export const AGENT_COPY = {
   en: {
     steps: {
-      language: "Language",
       complaint: "Complaint",
       details: "Details",
       review: "Review",
     },
     welcomeMessage:
-      "Hello! I am PARTH, your civic complaint assistant. Which language would you like to speak?\n\nనమస్కారం! మీరు ఏ భాషలో మాట్లాడాలనుకుంటున్నారు?",
+      "Hello! I am PARTH, your civic complaint assistant. Just speak or type your complaint in English or Telugu — I will automatically detect your language and reply in the same language.\n\nనమస్కారం! మీ సమస్యను తెలుగులో లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి — నేను మీ భాషను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.",
     askComplaint:
-      "Great, I will speak with you in English. Please tell me your civic complaint — for example, a problem with roads, garbage, water, drainage, or streetlights. You can tap the microphone or type below.",
+      "Please tell me your civic complaint — for example, a problem with roads, garbage, water, drainage, or streetlights.",
     askCategory:
       "I understood your complaint, but I need to confirm the category. Please tap the closest issue type below:",
     askProblemRetry:
@@ -32,7 +31,7 @@ export const AGENT_COPY = {
     summaryIntro:
       "Thank you! I have collected all the details needed for your demo complaint. Please review the summary below:",
     inputPlaceholder: {
-      complaint: "Type your complaint here, or tap the mic to speak…",
+      complaint: "Speak or type your complaint in English or Telugu…",
       location: "Enter street, area, village, or city…",
       landmark: "Enter a nearby landmark (optional)…",
       citizenName: "Enter your name (optional)…",
@@ -41,7 +40,7 @@ export const AGENT_COPY = {
       default: "Type your reply or tap the mic…",
     },
     listeningLabel: "Listening… Tap Stop when finished",
-    processingLabel: "Processing your response…",
+    processingLabel: "Detecting language & processing…",
     uploadBtn: "Upload Audio",
     sendBtn: "Send",
     stopBtn: "Stop",
@@ -53,6 +52,8 @@ export const AGENT_COPY = {
     editFormBtn: "Edit Full Form",
     liveAiBadge: "Live Sarvam AI",
     demoBadge: "Demo Mode",
+    autoDetectBadge: "Auto-Detect Language",
+    detectedLangBadge: "Detected: English",
     youLabel: "You",
     agentLabel: "PARTH Assistant",
     skippedText: "Skipped",
@@ -61,8 +62,7 @@ export const AGENT_COPY = {
     voiceOffLabel: "Muted",
     autoListenOnLabel: "Auto-Listen On",
     autoListenOffLabel: "Auto-Listen Off",
-    hearWelcomeBtn: "Hear Welcome",
-    speakLangBtn: "Speak Language",
+    hearWelcomeBtn: "Hear Welcome & Start",
     speakingLabel: "Speaking…",
     stopSpeakingBtn: "Stop Audio",
     replayLabel: "Play aloud",
@@ -80,15 +80,14 @@ export const AGENT_COPY = {
   },
   te: {
     steps: {
-      language: "భాష",
       complaint: "ఫిర్యాదు",
       details: "వివరాలు",
       review: "సమీక్ష",
     },
     welcomeMessage:
-      "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీరు ఏ భాషలో మాట్లాడాలనుకుంటున్నారు?\n\nHello! Which language would you like to speak?",
+      "నమస్కారం! నేను PARTH పౌర ఫిర్యాదు సహాయకుడిని. మీ సమస్యను తెలుగులో లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి — నేను మీ భాషను ఆటోమేటిక్‌గా గుర్తించి అదే భాషలో సమాధానం ఇస్తాను.\n\nHello! Speak or type your complaint in English or Telugu — I will auto-detect your language.",
     askComplaint:
-      "బాగుంది, నేను మీతో తెలుగులో మాట్లాడుతాను. దయచేసి మీ ప్రజా సమస్యను తెలియజేయండి — రోడ్లు, చెత్త సేకరణ, నీటి కొరత, డ్రైనేజీ లేదా వీధి దీపాలు. మైక్రోఫోన్ నొక్కి మాట్లాడండి లేదా క్రింద టైప్ చేయండి.",
+      "దయచేసి మీ ప్రజా సమస్యను తెలియజేయండి — రోడ్లు, చెత్త సేకరణ, నీటి కొరత, డ్రైనేజీ లేదా వీధి దీపాలు.",
     askCategory:
       "మీ ఫిర్యాదు అర్థమైంది, కానీ దయచేసి సమస్య వర్గాన్ని ఎంచుకోండి:",
     askProblemRetry:
@@ -106,7 +105,7 @@ export const AGENT_COPY = {
     summaryIntro:
       "ధన్యవాదాలు! మీ డెమో ఫిర్యాదుకు అవసరమైన అన్ని వివరాలు సేకరించాము. దయచేసి క్రింది వివరాలను సరిచూసుకోండి:",
     inputPlaceholder: {
-      complaint: "మీ ఫిర్యాదును టైప్ చేయండి లేదా మైక్ నొక్కి మాట్లాడండి…",
+      complaint: "తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా టైప్ చేయండి…",
       location: "వీధి, ప్రాంతం, గ్రామం లేదా నగరం నమోదు చేయండి…",
       landmark: "సమీప గుర్తును నమోదు చేయండి (ఐచ్ఛికం)…",
       citizenName: "మీ పేరు నమోదు చేయండి (ఐచ్ఛికం)…",
@@ -115,7 +114,7 @@ export const AGENT_COPY = {
       default: "సమాధానం టైప్ చేయండి లేదా మైక్ నొక్కండి…",
     },
     listeningLabel: "వింటున్నాము… పూర్తయ్యాక Stop నొక్కండి",
-    processingLabel: "మీ సమాధానాన్ని పరిశీలిస్తున్నాము…",
+    processingLabel: "భాషను గుర్తించి పరిశీలిస్తున్నాము…",
     uploadBtn: "ఆడియో అప్‌లోడ్",
     sendBtn: "పంపండి",
     stopBtn: "ఆపండి",
@@ -127,6 +126,8 @@ export const AGENT_COPY = {
     editFormBtn: "పూర్తి ఫారం సవరించండి",
     liveAiBadge: "Live Sarvam AI",
     demoBadge: "డెమో మోడ్",
+    autoDetectBadge: "ఆటో-డిటెక్ట్ భాష",
+    detectedLangBadge: "గుర్తించిన భాష: తెలుగు",
     youLabel: "మీరు",
     agentLabel: "PARTH సహాయకం",
     skippedText: "వదిలివేయబడింది",
@@ -135,8 +136,7 @@ export const AGENT_COPY = {
     voiceOffLabel: "మ్యూట్",
     autoListenOnLabel: "ఆటో-లిజన్ ఆన్",
     autoListenOffLabel: "ఆటో-లిజన్ ఆఫ్",
-    hearWelcomeBtn: "స్వాగతం వినండి",
-    speakLangBtn: "భాష చెప్పండి",
+    hearWelcomeBtn: "స్వాగతం విని ప్రారంభించండి",
     speakingLabel: "మాట్లాడుతున్నాను…",
     stopSpeakingBtn: "ఆడియో ఆపండి",
     replayLabel: "మళ్లీ వినండి",

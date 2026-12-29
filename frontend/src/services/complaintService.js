@@ -38,10 +38,17 @@ export async function checkBackendHealth() {
   }
 }
 
-export async function transcribeAudioFile(audioFile, language) {
+export async function transcribeAudioFile(audioFile, language = "unknown") {
   const formData = new FormData();
   formData.append("audio", audioFile, audioFile.name || "complaint.webm");
-  formData.append("language_code", language === "te" ? "te-IN" : language === "en" ? "en-IN" : "unknown");
+  formData.append(
+    "language_code",
+    language === "te" || language === "te-IN"
+      ? "te-IN"
+      : language === "en" || language === "en-IN"
+        ? "en-IN"
+        : "unknown",
+  );
 
   const res = await fetch("/api/transcribe", {
     method: "POST",
@@ -61,11 +68,20 @@ export async function transcribeAudioFile(audioFile, language) {
   };
 }
 
-export async function analyzeComplaintText(complaintText, language = "en") {
+export async function analyzeComplaintText(
+  complaintText,
+  language = "en",
+  { languageHint = null } = {},
+) {
+  const payload = { complaint: complaintText };
+  if (languageHint) {
+    payload.language_hint = languageHint;
+  }
+
   const res = await fetch("/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ complaint: complaintText }),
+    body: JSON.stringify(payload),
   });
 
   const data = await res.json().catch(() => ({}));
