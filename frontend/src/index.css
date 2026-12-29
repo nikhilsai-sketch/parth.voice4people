@@ -2682,6 +2682,433 @@ textarea:focus-visible {
   color: #f1f5f9;
 }
 
+/* ==========================================================================
+   Compact Mobile Compatibility Overrides (Desktop > 640px untouched)
+   ========================================================================== */
+@media (max-width: 640px) {
+  .container,
+  .container--narrow {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+
+  /* Compact Sticky Header */
+  .header-inner {
+    min-height: 0;
+    padding: 0.5rem 2.9rem 0.5rem 0.7rem;
+    gap: 0.42rem;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .brand {
+    gap: 0.52rem;
+    justify-content: flex-start;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .brand-text-title {
+    font-size: 0.98rem;
+    line-height: 1.15;
+  }
+
+  .brand-tagline {
+    margin-top: 0.05rem;
+    font-size: 0.7rem;
+  }
+
+  .header-actions {
+    width: calc(100% + 2.2rem);
+    margin-right: -2.2rem;
+    gap: 0.34rem;
+    justify-content: flex-start;
+  }
+
+  .primary-nav {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 0.28rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .primary-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-tab {
+    padding: 0.34rem 0.58rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    gap: 0.3rem;
+  }
+
+  .count-pill {
+    min-width: 17px;
+    height: 17px;
+    font-size: 0.66rem;
+    padding: 0 0.28rem;
+  }
+
+  .lang-detect-pill {
+    padding: 0.2rem 0.52rem;
+    font-size: 0.69rem;
+    gap: 0.3rem;
+  }
+
+  .settings-wrapper {
+    top: 0.5rem;
+    right: 0.65rem;
+  }
+
+  .settings-trigger {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .settings-popover {
+    right: 0;
+    width: min(260px, calc(100vw - 1.2rem));
+    padding: 0.8rem;
+  }
+
+  /* Compact Hero & Workspace */
+  .hero,
+  .hero--compact {
+    padding: 0.92rem 0 2.35rem;
+  }
+
+  .hero h1 {
+    font-size: 1.28rem;
+    line-height: 1.2;
+  }
+
+  .hero-tagline {
+    margin-top: 0.2rem;
+    font-size: 0.84rem;
+  }
+
+  .hero-desc {
+    margin-top: 0.32rem;
+    font-size: 0.78rem;
+    line-height: 1.38;
+  }
+
+  .main-content {
+    margin-top: -1.7rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .main-content--flat {
+    margin-top: 0;
+    padding-top: 0.85rem;
+  }
+
+  /* Compact Guided Voice Agent */
+  .agent-shell {
+    border-radius: 14px;
+  }
+
+  .agent-topbar {
+    padding: 0.6rem 0.7rem;
+    gap: 0.45rem;
+  }
+
+  .agent-stepper {
+    gap: 0.35rem 0.62rem;
+  }
+
+  .agent-step {
+    font-size: 0.72rem;
+    gap: 0.28rem;
+  }
+
+  .agent-step-label {
+    display: inline;
+  }
+
+  .agent-step-dot {
+    width: 20px;
+    height: 20px;
+    font-size: 0.68rem;
+  }
+
+  .agent-topbar-actions {
+    width: 100%;
+    gap: 0.3rem;
+  }
+
+  .agent-voice-toggle {
+    padding: 0.26rem 0.5rem;
+    font-size: 0.7rem;
+    gap: 0.24rem;
+  }
+
+  .agent-topbar-actions .pill,
+  .agent-topbar-actions .btn-sm {
+    padding: 0.24rem 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .agent-thread {
+    padding: 0.75rem 0.65rem;
+    gap: 0.62rem;
+    min-height: 190px;
+    max-height: 52vh;
+  }
+
+  .chat-row {
+    gap: 0.4rem;
+  }
+
+  .chat-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+  }
+
+  .chat-bubble {
+    max-width: 89%;
+    padding: 0.56rem 0.72rem;
+    border-radius: 12px;
+  }
+
+  .chat-sender {
+    font-size: 0.64rem;
+  }
+
+  .chat-text {
+    font-size: 0.85rem;
+    line-height: 1.46;
+  }
+
+  .agent-step1-actions {
+    gap: 0.42rem;
+  }
+
+  .agent-step1-actions .btn-sm {
+    padding: 0.38rem 0.66rem;
+    font-size: 0.78rem;
+  }
+
+  .agent-category-pills {
+    gap: 0.36rem;
+  }
+
+  .agent-cat-btn {
+    padding: 0.32rem 0.6rem;
+    font-size: 0.76rem;
+  }
+
+  .agent-speaking-bar,
+  .agent-recording-bar {
+    padding: 0.44rem 0.65rem;
+    font-size: 0.78rem;
+    gap: 0.42rem;
+  }
+
+  .agent-error {
+    margin: 0 0.65rem 0.55rem;
+    padding: 0.55rem 0.72rem;
+    font-size: 0.78rem;
+  }
+
+  /* Compact Composer Bar (16px input avoids iOS auto-zoom) */
+  .agent-composer {
+    padding: 0.55rem 0.65rem;
+    gap: 0.42rem;
+  }
+
+  .agent-mic-btn {
+    width: 42px;
+    height: 42px;
+  }
+
+  .agent-text-input {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.45rem 0.78rem;
+    font-size: 16px;
+  }
+
+  .agent-composer-hint {
+    min-width: 0;
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  .agent-composer-btns {
+    gap: 0.35rem;
+  }
+
+  .agent-composer-btns .btn-sm {
+    padding: 0.36rem 0.68rem;
+    font-size: 0.78rem;
+  }
+
+  /* Compact Summary & Formal Complaint Letters */
+  .agent-summary-card {
+    padding: 0.8rem;
+  }
+
+  .agent-summary-head {
+    margin-bottom: 0.6rem;
+  }
+
+  .agent-summary-head h3 {
+    font-size: 0.92rem;
+  }
+
+  .agent-summary-grid {
+    gap: 0.48rem 0.65rem;
+  }
+
+  .agent-summary-grid dt {
+    font-size: 0.68rem;
+  }
+
+  .agent-summary-grid dd {
+    font-size: 0.84rem;
+  }
+
+  .agent-summary-actions {
+    flex-direction: column;
+    gap: 0.42rem;
+    margin-top: 0.8rem;
+  }
+
+  .agent-summary-actions .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.86rem;
+  }
+
+  .draft-section-block {
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+  }
+
+  .draft-section-heading {
+    font-size: 0.86rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .draft-letters-wrap {
+    gap: 0.8rem;
+  }
+
+  .draft-letter-toolbar {
+    padding: 0.5rem 0.65rem;
+    gap: 0.38rem;
+  }
+
+  .draft-version-badge {
+    font-size: 0.7rem;
+    padding: 0.18rem 0.5rem;
+  }
+
+  .draft-toolbar-actions {
+    gap: 0.28rem;
+  }
+
+  .draft-action-btn {
+    font-size: 0.7rem;
+    padding: 0.22rem 0.48rem;
+    gap: 0.24rem;
+  }
+
+  .draft-letter-paper {
+    padding: 0.75rem;
+    font-size: 0.83rem;
+    line-height: 1.52;
+  }
+
+  .draft-letter-meta {
+    gap: 0.42rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .draft-letter-date {
+    font-size: 0.78rem;
+  }
+
+  .draft-letter-subject {
+    font-size: 0.82rem;
+    padding: 0.44rem 0.58rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .draft-letter-note {
+    font-size: 0.7rem;
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+  }
+
+  /* Compact Form, Confirmation & Dashboard Cards */
+  .surface-card {
+    padding: 0.95rem;
+    border-radius: 14px;
+  }
+
+  .ref-box {
+    padding: 0.75rem;
+  }
+
+  .ref-number {
+    font-size: 1.12rem;
+    word-break: break-all;
+  }
+
+  .button-row {
+    gap: 0.48rem;
+  }
+
+  .button-row .btn {
+    padding: 0.56rem 0.78rem;
+    font-size: 0.84rem;
+  }
+
+  .demo-notice {
+    padding: 0.68rem 0.78rem;
+    font-size: 0.8rem;
+  }
+
+  .site-footer {
+    padding: 0.9rem 0;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .brand-text-title {
+    font-size: 0.9rem;
+  }
+
+  .brand-text-title span {
+    font-size: 0.84rem;
+  }
+
+  .agent-step-label {
+    display: none;
+  }
+
+  .nav-tab {
+    padding: 0.32rem 0.48rem;
+    font-size: 0.7rem;
+  }
+}
+
 @media print {
   .site-header,
   .hero,
