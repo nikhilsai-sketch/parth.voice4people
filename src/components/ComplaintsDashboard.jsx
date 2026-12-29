@@ -1,0 +1,179 @@
+import { useEffect, useRef } from 'react';
+import { getCategoryLabel } from '../data/categories';
+import { formatMessage, INITIAL_STATUS } from '../data/translations';
+
+function formatCardDate(isoString, language) {
+  try {
+    const locale = language === 'te' ? 'te-IN' : 'en-IN';
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(isoString));
+  } catch {
+    return isoString;
+  }
+}
+
+export default function ComplaintsDashboard({
+  t,
+  language,
+  complaints,
+  storageAvailable,
+  onStartNewComplaint,
+}) {
+  const headingRef = useRef(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  const countText =
+    complaints.length === 0
+      ? t.dashboardCountZero
+      : complaints.length === 1
+        ? t.dashboardCountOne
+        : formatMessage(t.dashboardCountMany, { count: complaints.length });
+
+  return (
+    <section className="container" aria-labelledby="dashboard-heading">
+      <div className="page-header">
+        <h1 id="dashboard-heading" ref={headingRef} className="page-title" tabIndex={-1}>
+          {t.dashboardHeading}
+        </h1>
+        <p className="page-subtitle">{t.dashboardSubtitle}</p>
+      </div>
+
+      {!storageAvailable && (
+        <div className="demo-notice" role="alert">
+          <p>{t.storageWarning}</p>
+        </div>
+      )}
+
+      <div className="dashboard-toolbar">
+        <p className="dashboard-count">{countText}</p>
+        <button
+          id="dashboard-new-complaint-btn"
+          type="button"
+          className="btn btn--primary"
+          onClick={onStartNewComplaint}
+        >
+          {t.newComplaintBtn}
+        </button>
+      </div>
+
+      {complaints.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon" aria-hidden="true">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="12" y1="18" x2="12" y2="12" />
+              <line x1="9" y1="15" x2="15" y2="15" />
+            </svg>
+          </div>
+          <h2>{t.emptyTitle}</h2>
+          <p>{t.emptyBody}</p>
+          <button
+            id="empty-new-complaint-btn"
+            type="button"
+            className="btn btn--primary"
+            onClick={onStartNewComplaint}
+          >
+            {t.newComplaintBtn}
+          </button>
+        </div>
+      ) : (
+        <ul className="complaints-grid" role="list">
+          {complaints.map((item) => {
+            const hasFollowUps =
+              Array.isArray(item.followUpAnswers) && item.followUpAnswers.length > 0;
+
+            return (
+              <li key={item.referenceNumber} className="complaint-card-item">
+                <article className="complaint-card">
+                  <header className="complaint-card-header">
+                    <h2 className="complaint-card-ref">{item.referenceNumber}</h2>
+                    <div>
+                      <span className="status-badge">
+                        <span aria-hidden="true">ℹ</span>
+                        <span>{t.statusDisplay}</span>
+                      </span>
+                      {language === 'te' && (
+                        <span className="status-code-subtext" lang="en">
+                          {INITIAL_STATUS}
+                        </span>
+                      )}
+                    </div>
+                  </header>
+
+                  <dl className="complaint-card-details">
+                    <div>
+                      <dt>{t.categoryField}</dt>
+                      <dd>{getCategoryLabel(item.category, language)}</dd>
+                    </div>
+
+                    <div>
+                      <dt>{t.locationField}</dt>
+                      <dd>{item.location}</dd>
+                    </div>
+
+                    {item.landmark && (
+                      <div>
+                        <dt>{t.landmarkField}</dt>
+                        <dd>{item.landmark}</dd>
+                      </div>
+                    )}
+
+                    {item.citizenName && (
+                      <div>
+                        <dt>{t.citizenNameField}</dt>
+                        <dd>{item.citizenName}</dd>
+                      </div>
+                    )}
+
+                    <div>
+                      <dt>{t.descriptionField}</dt>
+                      <dd>{item.description}</dd>
+                    </div>
+                  </dl>
+
+                  {hasFollowUps && (
+                    <details className="card-extra-details">
+                      <summary>
+                        {formatMessage(t.cardShowExtraDetails, {
+                          count: item.followUpAnswers.length,
+                        })}
+                      </summary>
+                      <ul className="followup-summary-list">
+                        {item.followUpAnswers.map((extra) => (
+                          <li key={extra.id}>
+                            <strong>{language === 'te' ? extra.questionTe : extra.questionEn}</strong>
+                            <br />
+                            <span>{extra.answer}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+
+                  <footer className="complaint-card-footer">
+                    {t.cardRegisteredPrefix}: {formatCardDate(item.registeredAt, language)}
+                  </footer>
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
