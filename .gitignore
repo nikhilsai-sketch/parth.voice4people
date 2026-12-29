@@ -10,3 +10,12 @@ node_modules/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Python virtual environments and cache files
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
