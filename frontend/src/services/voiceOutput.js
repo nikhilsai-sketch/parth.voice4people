@@ -68,7 +68,26 @@ function playBase64Audio(base64, mimeType = "audio/mpeg") {
   });
 }
 
-function speakWithBrowser(text, language = "en") {
+function pickBrowserVoice(voices, language, voiceGender) {
+  const prefix = language === "te" ? "te" : "en-IN";
+  const langVoices = voices.filter(
+    (v) => v.lang && v.lang.toLowerCase().startsWith(prefix.toLowerCase()),
+  );
+  const pool =
+    langVoices.length > 0
+      ? langVoices
+      : voices.filter(
+          (v) => language === "en" && v.lang && v.lang.toLowerCase().startsWith("en"),
+        );
+  if (pool.length === 0) return null;
+
+  const maleHint = /\b(male|ravi|prabhat|david|mark|george|daniel|alex|mohan|kiran)\b/i;
+  const femaleHint = /\b(female|heera|neerja|zira|susan|hazel|samantha|veena|priya|ananya)\b/i;
+  const hint = voiceGender === "male" ? maleHint : femaleHint;
+  return pool.find((v) => hint.test(v.name || "")) || pool[0];
+}
+
+function speakWithBrowser(text, language = "en", voiceGender = "female") {
   return new Promise((resolve) => {
     if (typeof window === "undefined" || !window.speechSynthesis) {
       resolve({ completed: false, cancelled: false });
@@ -91,10 +110,7 @@ function speakWithBrowser(text, language = "en") {
       utterance.rate = 0.96;
 
       const voices = window.speechSynthesis.getVoices() || [];
-      const prefix = language === "te" ? "te" : "en-IN";
-      const match =
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix.toLowerCase())) ||
-        voices.find((v) => language === "en" && v.lang && v.lang.toLowerCase().startsWith("en"));
+      const match = pickBrowserVoice(voices, language, voiceGender);
       if (match) utterance.voice = match;
 
       utterance.onend = () => finish(true, false);
@@ -108,15 +124,20 @@ function speakWithBrowser(text, language = "en") {
 }
 
 /**
- * Speak text aloud in Telugu or English.
+ * Speak text aloud in Telugu or English using the selected voice gender.
  * Returns { completed: boolean, cancelled: boolean, source: 'sarvam' | 'browser' | 'none' }.
  */
-export async function speakText(text, language = "en", { useLiveApi = false } = {}) {
+export async function speakText(
+  text,
+  language = "en",
+  { useLiveApi = false, voiceGender = "female" } = {},
+) {
   const cleanText = String(text || "").trim();
   if (!cleanText) {
     return { completed: false, cancelled: false, source: "none" };
   }
 
+  const gender = voiceGender === "male" ? "male" : "female";
   stopSpeaking();
 
   let cancelled = false;
@@ -126,7 +147,7 @@ export async function speakText(text, language = "en", { useLiveApi = false } = 
   currentCancel = token;
 
   if (useLiveApi) {
-    const cacheKey = `${language}:${cleanText}`;
+    const cacheKey = `${language}:${gender}:${cleanText}`;
     let cached = audioCache.get(cacheKey);
 
     if (!cached) {
@@ -134,7 +155,7 @@ export async function speakText(text, language = "en", { useLiveApi = false } = 
         const res = await fetch("/api/speak", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: cleanText, language }),
+          body: JSON.stringify({ text: cleanText, language, gender }),
         });
 
         if (cancelled) {
@@ -170,6 +191,6 @@ export async function speakText(text, language = "en", { useLiveApi = false } = 
     return { completed: false, cancelled: true, source: "none" };
   }
 
-  const result = await speakWithBrowser(cleanText, language);
+  const result = await speakWithBrowser(cleanText, language, gender);
   return { ...result, source: result.completed ? "browser" : "none" };
 }

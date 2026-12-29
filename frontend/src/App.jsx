@@ -31,8 +31,12 @@ import {
   isLocalStorageAvailable,
   loadComplaints,
   loadLanguage,
+  loadTheme,
+  loadVoiceGender,
   saveComplaints,
   saveLanguage,
+  saveTheme,
+  saveVoiceGender,
 } from "./utils/storage";
 
 const MAX_AUDIO_SIZE_BYTES = 4 * 1024 * 1024;
@@ -214,6 +218,8 @@ export default function App() {
   const [autoListen, setAutoListen] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
+  const [theme, setTheme] = useState(() => loadTheme());
+  const [voiceGender, setVoiceGender] = useState(() => loadVoiceGender());
 
   // MediaRecorder & voice loop refs
   const mediaRecorderRef = useRef(null);
@@ -242,6 +248,7 @@ export default function App() {
   // Keep latest values in refs so async callbacks & timers never read stale closures
   const voiceEnabledRef = useRef(voiceEnabled);
   const autoListenRef = useRef(autoListen);
+  const voiceGenderRef = useRef(voiceGender);
   const isLiveModeRef = useRef(isLiveMode);
   const activeViewRef = useRef(activeView);
   const phaseRef = useRef(phase);
@@ -251,12 +258,18 @@ export default function App() {
   useEffect(() => {
     voiceEnabledRef.current = voiceEnabled;
     autoListenRef.current = autoListen;
+    voiceGenderRef.current = voiceGender;
     isLiveModeRef.current = isLiveMode;
     activeViewRef.current = activeView;
     phaseRef.current = phase;
     languageRef.current = language;
     currentFieldRef.current = currentField;
   });
+
+  // Sync theme attribute on <html> for light / dark mode CSS tokens
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   // Check whether backend APIs + SARVAM_API_KEY are configured
   useEffect(() => {
@@ -341,7 +354,7 @@ export default function App() {
    */
   async function speakQueue(
     items,
-    { autoListenAfter = false, forceSpeak = false } = {},
+    { autoListenAfter = false, forceSpeak = false, voiceGenderOverride = null } = {},
   ) {
     if (!Array.isArray(items) || items.length === 0) return;
     if (!forceSpeak && !voiceEnabledRef.current) return;
@@ -362,6 +375,7 @@ export default function App() {
         setSpeakingMsgId(item.msgId ?? null);
         lastResult = await speakText(item.text, item.lang || languageRef.current, {
           useLiveApi: isLiveModeRef.current,
+          voiceGender: voiceGenderOverride || voiceGenderRef.current,
         });
 
         if (!mountedRef.current || speechRunRef.current !== runId) return;
@@ -1005,6 +1019,34 @@ export default function App() {
     handleNavigate("form");
   }
 
+  function handleThemeChange(nextTheme) {
+    const clean = nextTheme === "dark" ? "dark" : "light";
+    setTheme(clean);
+    saveTheme(clean);
+  }
+
+  function handleVoiceGenderChange(nextGender) {
+    const clean = nextGender === "male" ? "male" : "female";
+    haltVoicePlayback();
+    voiceGenderRef.current = clean;
+    setVoiceGender(clean);
+    saveVoiceGender(clean);
+  }
+
+  function handlePreviewVoice(genderToTest) {
+    const clean = genderToTest === "male" ? "male" : "female";
+    const lang = languageRef.current;
+    const sampleText =
+      lang === "te"
+        ? "నమస్కారం! నేను PARTH సహాయకుడిని. మీ సమస్యను తెలియజేయండి."
+        : "Hello! I am PARTH, your civic complaint assistant. How can I help you today?";
+    speakQueue([{ text: sampleText, lang, msgId: null }], {
+      autoListenAfter: false,
+      forceSpeak: true,
+      voiceGenderOverride: clean,
+    });
+  }
+
   return (
     <div id="top" className="app-shell">
       <Header
@@ -1015,6 +1057,11 @@ export default function App() {
         complaintCount={complaints.length}
         voiceCopy={voiceCopy}
         regT={regT}
+        theme={theme}
+        onThemeChange={handleThemeChange}
+        voiceGender={voiceGender}
+        onVoiceGenderChange={handleVoiceGenderChange}
+        onPreviewVoice={handlePreviewVoice}
       />
 
       {activeView === "voice" && (

@@ -3,6 +3,8 @@
 
 const COMPLAINTS_KEY = 'parth_demo_complaints_v1';
 const LANGUAGE_KEY = 'parth_language_v1';
+const THEME_KEY = 'parth_theme_v1';
+const VOICE_GENDER_KEY = 'parth_voice_gender_v1';
 
 export function isLocalStorageAvailable() {
   try {
@@ -60,5 +62,39 @@ export function saveLanguage(language) {
     window.localStorage.setItem(LANGUAGE_KEY, language === 'te' ? 'te' : 'en');
   } catch {
     // Ignore storage errors for language preference.
+  }
+}
+
+export function loadTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    return saved === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function saveTheme(theme) {
+  try {
+    window.localStorage.setItem(THEME_KEY, theme === 'dark' ? 'dark' : 'light');
+  } catch {
+    // Ignore storage errors for theme preference.
+  }
+}
+
+export function loadVoiceGender() {
+  try {
+    const saved = window.localStorage.getItem(VOICE_GENDER_KEY);
+    return saved === 'male' ? 'male' : 'female';
+  } catch {
+    return 'female';
+  }
+}
+
+export function saveVoiceGender(gender) {
+  try {
+    window.localStorage.setItem(VOICE_GENDER_KEY, gender === 'male' ? 'male' : 'female');
+  } catch {
+    // Ignore storage errors for voice gender preference.
   }
 }
