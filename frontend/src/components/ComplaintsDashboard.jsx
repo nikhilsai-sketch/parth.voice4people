@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getCategoryLabel } from '../data/categories';
 import { formatMessage, INITIAL_STATUS } from '../data/translations';
 
@@ -22,10 +22,18 @@ export default function ComplaintsDashboard({
   onStartNewComplaint,
 }) {
   const headingRef = useRef(null);
+  const [lookupQuery, setLookupQuery] = useState('');
 
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
+
+  const normalizedQuery = lookupQuery.trim().toUpperCase();
+  const visibleComplaints = normalizedQuery
+    ? complaints.filter((item) =>
+        item.referenceNumber.toUpperCase().includes(normalizedQuery),
+      )
+    : complaints;
 
   const countText =
     complaints.length === 0
@@ -51,14 +59,44 @@ export default function ComplaintsDashboard({
 
       <div className="dashboard-toolbar">
         <p className="dashboard-count">{countText}</p>
-        <button
-          id="dashboard-new-complaint-btn"
-          type="button"
-          className="btn btn--primary"
-          onClick={onStartNewComplaint}
-        >
-          {t.newComplaintBtn}
-        </button>
+        <div className="toolbar-actions">
+          <div className="lookup-bar">
+            <label htmlFor="ref-lookup-input" className="visually-hidden">
+              {language === 'te'
+                ? 'రిఫరెన్స్ నంబర్ ద్వారా వెతకండి'
+                : 'Search by reference number'}
+            </label>
+            <input
+              id="ref-lookup-input"
+              type="search"
+              className="field-input lookup-input"
+              placeholder={
+                language === 'te'
+                  ? 'ఉదా: PARTH-2026-...'
+                  : 'Track by ID (e.g. PARTH-2026-...)'
+              }
+              value={lookupQuery}
+              onChange={(e) => setLookupQuery(e.target.value)}
+            />
+            {lookupQuery && (
+              <button
+                type="button"
+                className="btn btn--secondary btn-sm"
+                onClick={() => setLookupQuery('')}
+              >
+                {language === 'te' ? 'క్లియర్' : 'Clear'}
+              </button>
+            )}
+          </div>
+          <button
+            id="dashboard-new-complaint-btn"
+            type="button"
+            className="btn btn--primary"
+            onClick={onStartNewComplaint}
+          >
+            {t.newComplaintBtn}
+          </button>
+        </div>
       </div>
 
       {complaints.length === 0 ? (
@@ -91,9 +129,29 @@ export default function ComplaintsDashboard({
             {t.newComplaintBtn}
           </button>
         </div>
+      ) : visibleComplaints.length === 0 ? (
+        <div className="empty-state">
+          <h2>
+            {language === 'te'
+              ? 'ఈ రిఫరెన్స్ నంబర్ దొరకలేదు'
+              : 'No matching complaint found'}
+          </h2>
+          <p>
+            {language === 'te'
+              ? `"${lookupQuery}" తో సరిపోయే డెమో ఫిర్యాదు ఈ బ్రౌజర్‌లో లేదు.`
+              : `No saved demo complaint matches "${lookupQuery}" in this browser.`}
+          </p>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => setLookupQuery('')}
+          >
+            {language === 'te' ? 'అన్నీ చూడండి' : 'Show All Complaints'}
+          </button>
+        </div>
       ) : (
         <ul className="complaints-grid" role="list">
-          {complaints.map((item) => {
+          {visibleComplaints.map((item) => {
             const hasFollowUps =
               Array.isArray(item.followUpAnswers) && item.followUpAnswers.length > 0;
 

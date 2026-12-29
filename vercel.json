@@ -1,8 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "public",
+  "installCommand": "npm --prefix frontend install",
+  "buildCommand": "npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
   "functions": {
     "api/transcribe.js": {
+      "maxDuration": 30
+    },
+    "api/analyze.js": {
       "maxDuration": 30
     }
   }

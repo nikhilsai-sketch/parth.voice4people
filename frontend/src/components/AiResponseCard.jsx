@@ -1,14 +1,16 @@
 import { SparklesIcon } from "./Icons";
 
 /**
- * Displays the simulated AI assistant response, reference ID,
- * department routing, and priority estimate.
+ * Displays the AI assistant response (live Sarvam 105B when configured,
+ * or clearly labeled simulated response in demo mode).
  */
 export default function AiResponseCard({
   isProcessing,
   aiResponse,
   copy,
 }) {
+  const isLive = Boolean(aiResponse?.isLive);
+
   return (
     <section className="card" aria-labelledby="ai-heading">
       <div className="card-header">
@@ -20,11 +22,15 @@ export default function AiResponseCard({
             <h2 id="ai-heading" className="card-title">
               {copy.aiTitle}
             </h2>
-            <p className="card-subtitle">{copy.aiSubtitle}</p>
+            <p className="card-subtitle">
+              {isLive ? "Extracted via Sarvam AI (sarvam-105b)" : copy.aiSubtitle}
+            </p>
           </div>
         </div>
 
-        <span className="pill pill-warning">{copy.aiSimulatedPill}</span>
+        <span className={`pill ${isLive ? "pill-success" : "pill-warning"}`}>
+          {isLive ? "Live AI Response" : copy.aiSimulatedPill}
+        </span>
       </div>
 
       <div className="ai-surface" aria-live="polite">
@@ -36,18 +42,32 @@ export default function AiResponseCard({
         ) : aiResponse ? (
           <>
             <p className="ai-message">{aiResponse.aiMessage}</p>
-            <div className="ai-meta-grid">
-              <div className="ai-meta-item">
-                {copy.aiRefLabel}
-                <strong>{aiResponse.referenceId}</strong>
+
+            {aiResponse.needsClarification ? (
+              <div className="clarify-note" role="note">
+                Some details (like location or duration) may be missing — please review and fill them in the registration form below.
               </div>
+            ) : null}
+
+            <div className="ai-meta-grid">
+              {aiResponse.referenceId ? (
+                <div className="ai-meta-item">
+                  {copy.aiRefLabel}
+                  <strong>{aiResponse.referenceId}</strong>
+                </div>
+              ) : (
+                <div className="ai-meta-item">
+                  Location
+                  <strong>{aiResponse.suggestedLocation || "Not mentioned"}</strong>
+                </div>
+              )}
               <div className="ai-meta-item">
                 {copy.aiDeptLabel}
-                <strong>{aiResponse.department}</strong>
+                <strong>{aiResponse.department || "General / Review"}</strong>
               </div>
               <div className="ai-meta-item">
                 {copy.aiPriorityLabel}
-                <strong>{aiResponse.priorityLabel}</strong>
+                <strong>{aiResponse.priorityLabel || "—"}</strong>
               </div>
             </div>
           </>

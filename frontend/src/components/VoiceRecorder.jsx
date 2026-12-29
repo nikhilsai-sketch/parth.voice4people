@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { MicIcon, StopIcon, ResetIcon } from "./Icons";
 
 function formatTimer(totalSeconds) {
@@ -8,22 +9,36 @@ function formatTimer(totalSeconds) {
 
 /**
  * Centered large microphone button with visual recording animation,
- * live timer, animated waveform, Stop Recording button, and Clear / Reset button.
+ * live timer, animated waveform, Stop Recording, Reset, and optional
+ * audio file upload for live transcription.
  */
 export default function VoiceRecorder({
   isRecording,
   isProcessing,
+  isLiveMode,
   seconds,
   hasData,
+  errorMessage,
   onStart,
   onStop,
   onReset,
+  onFileSelected,
   copy,
 }) {
+  const fileInputRef = useRef(null);
+
   let statusText = copy.voiceStatusIdle;
   if (isRecording) statusText = copy.voiceStatusRecording;
   else if (isProcessing) statusText = copy.voiceStatusProcessing;
   else if (hasData) statusText = copy.voiceStatusDone;
+
+  function handleFileChange(event) {
+    const file = event.target.files?.[0];
+    if (file && onFileSelected) {
+      onFileSelected(file);
+    }
+    event.target.value = "";
+  }
 
   return (
     <section className="card voice-card" aria-label="Voice Complaint Recorder">
@@ -54,13 +69,13 @@ export default function VoiceRecorder({
         <div>
           <p className="mic-label">{copy.micLabel}</p>
           <p className="mic-hint">
-            {isRecording ? copy.micSubRecording : copy.micSub}
+            {isRecording ? copy.micSubRecording : isLiveMode ? "Tap to record real audio (max 30 seconds)" : copy.micSub}
           </p>
         </div>
 
         <div className="recording-live">
           <span className={`live-timer ${isRecording ? "is-recording" : ""}`}>
-            {formatTimer(seconds)}
+            {formatTimer(seconds)} / 00:30
           </span>
           <div className={`waveform ${isRecording ? "is-active" : ""}`} aria-hidden="true">
             <span />
@@ -85,16 +100,42 @@ export default function VoiceRecorder({
           {copy.stopBtn}
         </button>
 
+        {isLiveMode && (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*,.wav,.mp3,.ogg,.opus,.m4a,.mp4,.aac,.flac,.webm"
+              className="sr-only"
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={isRecording || isProcessing}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Upload Audio (≤ 4 MB)
+            </button>
+          </>
+        )}
+
         <button
           type="button"
           className="btn btn-outline"
           onClick={onReset}
-          disabled={isProcessing || (!isRecording && !hasData && seconds === 0)}
+          disabled={isProcessing || (!isRecording && !hasData && seconds === 0 && !errorMessage)}
         >
           <ResetIcon size={16} />
           {copy.clearBtn}
         </button>
       </div>
+
+      {errorMessage ? (
+        <div className="inline-error-banner" role="alert">
+          {errorMessage}
+        </div>
+      ) : null}
     </section>
   );
 }

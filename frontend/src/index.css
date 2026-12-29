@@ -1551,3 +1551,79 @@ textarea:focus-visible {
     flex: 1;
   }
 }
+
+/* ==========================================================================
+   Live Mode Indicator, Inline Errors, Clarification Note & Lookup Bar
+   ========================================================================== */
+
+.mode-pill {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.mode-pill.is-live {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(167, 243, 208, 0.65);
+}
+
+.inline-error-banner {
+  margin: 1.1rem auto 0;
+  max-width: 560px;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-dark);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.clarify-note {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.lookup-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.lookup-input {
+  min-width: 230px;
+  min-height: 42px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 720px) {
+  .toolbar-actions,
+  .lookup-bar {
+    width: 100%;
+  }
+
+  .lookup-input {
+    min-width: 0;
+    flex: 1;
+  }
+}

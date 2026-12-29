@@ -1,14 +1,17 @@
 /**
- * Complaint & Voice Service Layer (Ready for Future API Integration)
+ * PARTH – Voice for People API & Fallback Service Layer
  *
- * Right now, all functions return SIMULATED data so you can build and demo
- * the React UI without calling Sarvam AI APIs.
+ * Calls the real Vercel/Node serverless routes when configured:
+ *   - GET  /api/health      -> checks if SARVAM_API_KEY is configured on server
+ *   - POST /api/transcribe  -> converts audio to Telugu/English text (Sarvam Saaras v4)
+ *   - POST /api/analyze     -> extracts structured fields & reply (Sarvam 105B)
  *
- * Later, when your teammate finishes the Sarvam voice backend, replace the body
- * of `transcribeAudio()` with a real `fetch("/api/transcribe", ...)` call.
+ * Falls back cleanly to simulated demo data if the server isn't reachable
+ * or SARVAM_API_KEY isn't set yet.
  */
 
 import { CATEGORIES } from "../data/mockData";
+import { aiCategoryToFrontendId, aiPriorityToLabel } from "../utils/categoryMapper";
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -19,53 +22,97 @@ function generateReferenceId() {
   return `PARTH-${randomDigits}`;
 }
 
-/**
- * Simulated Speech-to-Text + AI categorization.
- *
- * Future integration example:
- *   const formData = new FormData();
- *   formData.append("audio", audioBlob);
- *   formData.append("language_code", language === "te" ? "te-IN" : "en-IN");
- *   const res = await fetch("/api/transcribe", { method: "POST", body: formData });
- *   return res.json();
- */
-export async function simulateVoiceComplaint({ categoryId, language }) {
-  await wait(850);
+export async function checkBackendHealth() {
+  try {
+    const res = await fetch("/api/health");
+    if (!res.ok) return { reachable: false, apiKeyConfigured: false };
+    const data = await res.json();
+    return {
+      reachable: true,
+      apiKeyConfigured: Boolean(data.apiKeyConfigured),
+      model: data.model || "saaras:v4",
+      chatModel: data.chatModel || "sarvam-105b",
+    };
+  } catch {
+    return { reachable: false, apiKeyConfigured: false };
+  }
+}
 
-  const selected =
-    CATEGORIES.find((item) => item.id === categoryId) || CATEGORIES[0];
+export async function transcribeAudioFile(audioFile, language) {
+  const formData = new FormData();
+  formData.append("audio", audioFile, audioFile.name || "complaint.webm");
+  formData.append("language_code", language === "te" ? "te-IN" : language === "en" ? "en-IN" : "unknown");
 
-  const langKey = language === "te" ? "te" : "en";
+  const res = await fetch("/api/transcribe", {
+    method: "POST",
+    body: formData,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || "Could not convert speech to text. Please try again.");
+  }
 
   return {
-    transcript: selected.sampleTranscript[langKey],
-    aiMessage: selected.sampleAiResponse[langKey],
-    categoryId: selected.id,
-    department: selected.department[langKey],
-    priority: selected.priority.en, // "High" | "Medium"
-    priorityLabel: selected.priority[langKey],
-    suggestedLocation: selected.sampleLocation[langKey],
-    suggestedWard: selected.sampleWard,
-    referenceId: generateReferenceId(),
+    transcript: (data.transcript || "").trim(),
+    languageCode: data.languageCode || null,
+    languageProbability: data.languageProbability ?? null,
+    model: data.model || "saaras:v4",
   };
 }
 
-/**
- * Simulated Complaint Submission.
- *
- * Future integration example:
- *   const res = await fetch("/api/complaints", {
- *     method: "POST",
- *     headers: { "Content-Type": "application/json" },
- *     body: JSON.stringify(complaintDetails),
- *   });
- *   return res.json();
- */
-export async function simulateSubmitComplaint(complaintDetails) {
-  await wait(400);
+export async function analyzeComplaintText(complaintText, language = "en") {
+  const res = await fetch("/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ complaint: complaintText }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || "Could not analyze the complaint text right now.");
+  }
+
+  const mappedCategoryId = aiCategoryToFrontendId(data.category);
+  const matchedCategory = CATEGORIES.find((item) => item.id === mappedCategoryId);
+
   return {
-    success: true,
-    referenceId: complaintDetails.referenceId || generateReferenceId(),
-    submittedAt: new Date().toISOString(),
+    isLive: true,
+    categoryId: mappedCategoryId,
+    aiCategory: data.category,
+    department: matchedCategory ? matchedCategory.department[language] : null,
+    priority: data.priority || null,
+    priorityLabel: aiPriorityToLabel(data.priority, language),
+    aiMessage: data.citizen_response,
+    suggestedLocation: data.location || "",
+    duration: data.duration || null,
+    needsClarification: Boolean(data.needs_clarification),
+    detectedLanguage: data.language || null,
+    problem: data.problem || complaintText,
+    referenceId: null,
+  };
+}
+
+export async function simulateVoiceComplaint({ categoryId, language }) {
+  await wait(700);
+
+  const selected =
+    CATEGORIES.find((item) => item.id === categoryId) || CATEGORIES[0];
+  const langKey = language === "te" ? "te" : "en";
+
+  return {
+    isLive: false,
+    transcript: selected.sampleTranscript[langKey],
+    aiMessage: selected.sampleAiResponse[langKey],
+    categoryId: selected.id,
+    aiCategory: selected.id,
+    department: selected.department[langKey],
+    priority: selected.priority.en,
+    priorityLabel: selected.priority[langKey],
+    suggestedLocation: selected.sampleLocation[langKey],
+    duration: null,
+    needsClarification: false,
+    suggestedWard: selected.sampleWard,
+    referenceId: generateReferenceId(),
   };
 }

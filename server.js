@@ -1,13 +1,14 @@
 /**
  * PARTH – Voice for People (Local Development Server)
  *
- * When you deploy to Vercel, Vercel automatically serves:
- *   - /public        -> static frontend (CDN)
- *   - /api/health    -> api/health.js (Serverless Function)
+ * When deployed to Vercel, Vercel automatically serves:
+ *   - frontend/dist   -> unified React app (CDN)
+ *   - /api/health     -> api/health.js (Serverless Function)
  *   - /api/transcribe -> api/transcribe.js (Serverless Function)
+ *   - /api/analyze    -> api/analyze.js (Serverless Function)
  *
- * This small server.js lets you run the exact same app locally with `npm start`
- * by reusing the shared handlers in lib/sarvam.js.
+ * Locally, `npm start` runs all three API routes AND serves frontend/dist
+ * once built with `cd frontend && npm run build`.
  */
 
 const fs = require("fs");
@@ -19,11 +20,11 @@ const {
   handleHealth,
   handleTranscribe,
 } = require("./lib/sarvam");
+const { SARVAM_CHAT_MODEL, handleAnalyze } = require("./lib/analyze");
 
 /**
- * Simple .env loader so you don't need any extra npm packages.
- * Reads KEY=VALUE lines from .env into process.env without overwriting
- * variables already set in your system environment.
+ * Simple .env loader (no extra npm packages needed).
+ * Never overwrites variables already set in your system environment.
  */
 function loadEnvFile(filePath = path.join(__dirname, ".env")) {
   if (!fs.existsSync(filePath)) return;
@@ -55,7 +56,8 @@ function loadEnvFile(filePath = path.join(__dirname, ".env")) {
 loadEnvFile();
 
 const PORT = Number(process.env.PORT) || 3000;
-const PUBLIC_DIR = path.join(__dirname, "public");
+const FRONTEND_DIST = path.join(__dirname, "frontend", "dist");
+const HAS_FRONTEND_BUILD = fs.existsSync(path.join(FRONTEND_DIST, "index.html"));
 
 const STATIC_CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -67,9 +69,18 @@ const STATIC_CONTENT_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
 };
 
 function serveStaticFile(reqPath, res) {
+  if (!HAS_FRONTEND_BUILD) {
+    return sendJson(res, 200, {
+      status: "ok",
+      message:
+        "PARTH API server is running (/api/health, /api/transcribe, /api/analyze). Run `cd frontend && npm install && npm run dev` (or `npm run build`) to serve the React UI.",
+    });
+  }
+
   let decodedPath;
   try {
     decodedPath = decodeURIComponent(reqPath);
@@ -78,10 +89,9 @@ function serveStaticFile(reqPath, res) {
   }
 
   const relativePath = decodedPath === "/" ? "index.html" : decodedPath.replace(/^\/+/, "");
-  const filePath = path.resolve(PUBLIC_DIR, relativePath);
+  const filePath = path.resolve(FRONTEND_DIST, relativePath);
 
-  // Security: ensure resolved path stays strictly inside PUBLIC_DIR
-  if (!filePath.startsWith(PUBLIC_DIR + path.sep) && filePath !== path.join(PUBLIC_DIR, "index.html")) {
+  if (!filePath.startsWith(FRONTEND_DIST + path.sep) && filePath !== path.join(FRONTEND_DIST, "index.html")) {
     return sendJson(res, 403, { error: "FORBIDDEN", message: "Access denied." });
   }
 
@@ -125,6 +135,19 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === "/api/analyze") {
+    handleAnalyze(req, res).catch((err) => {
+      console.error("Unhandled error in /api/analyze:", err?.message || err);
+      if (!res.headersSent) {
+        sendJson(res, 500, {
+          error: "SERVER_ERROR",
+          message: "Unexpected server error while analyzing complaint.",
+        });
+      }
+    });
+    return;
+  }
+
   if (pathname.startsWith("/api/")) {
     return sendJson(res, 404, {
       error: "NOT_FOUND",
@@ -148,5 +171,10 @@ server.listen(PORT, () => {
       ? "configured"
       : "MISSING (set SARVAM_API_KEY in .env or environment)";
   console.log(`PARTH – Voice for People running at http://localhost:${PORT}`);
-  console.log(`Sarvam STT model: ${SARVAM_MODEL} | API key: ${keyStatus}`);
+  console.log(
+    HAS_FRONTEND_BUILD
+      ? "Serving React build from frontend/dist"
+      : "API-only mode (build frontend/dist to serve the UI from this port)"
+  );
+  console.log(`STT: ${SARVAM_MODEL} | Chat: ${SARVAM_CHAT_MODEL} | API key: ${keyStatus}`);
 });
