@@ -194,10 +194,14 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
+  const { getSarvamApiKeys } = require("./lib/apiKeys");
+  const keyCount = getSarvamApiKeys().length;
   const keyStatus =
-    process.env.SARVAM_API_KEY && process.env.SARVAM_API_KEY.trim()
-      ? "configured"
-      : "MISSING (set SARVAM_API_KEY in .env or environment)";
+    keyCount === 0
+      ? "MISSING (set SARVAM_API_KEY in .env or environment)"
+      : keyCount === 1
+        ? "configured (1 key)"
+        : `configured (${keyCount} keys with auto-failover)`;
   console.log(`PARTH – Voice for People running at http://localhost:${PORT}`);
   console.log(
     HAS_FRONTEND_BUILD

@@ -99,7 +99,9 @@ export async function transcribeAudioChunks(chunks, language = "unknown") {
       if (
         err.code === "INVALID_API_KEY" ||
         err.code === "MISSING_API_KEY" ||
+        err.code === "CREDITS_EXHAUSTED" ||
         err.status === 401 ||
+        err.status === 402 ||
         err.status === 403 ||
         err.status === 429
       ) {
