@@ -1,0 +1,17 @@
+{
+  "name": "parth-complaint-service",
+  "version": "1.0.0",
+  "description": "Member 4 module for PARTH – Voice for People: Complaint Details and Registration REST API (Node.js + Express).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test-module.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

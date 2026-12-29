@@ -1,0 +1,6 @@
+node_modules/
+data/complaints.json
+data/*.tmp
+.env
+*.log
+.DS_Store

@@ -1,0 +1,1 @@
+# Keeps the data/ folder present in Git while complaints.json is created automatically at runtime.
