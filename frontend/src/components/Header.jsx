@@ -56,13 +56,6 @@ export default function Header({
   }, [settingsOpen]);
 
   const isTe = uiLanguage === "te";
-  const detectLabel = detectedLanguage
-    ? detectedLanguage === "te"
-      ? "గుర్తించిన భాష: తెలుగు"
-      : detectedLanguage === "tenglish"
-        ? "Detected: Tenglish"
-        : "Detected: English"
-    : "Auto-Detect • ఆటో";
 
   return (
     <header className="site-header">
@@ -77,7 +70,7 @@ export default function Header({
           onClick={() => onNavigate("voice")}
         >
           <span className="brand-mark">
-            <MicIcon size={22} />
+            <MicIcon size={20} />
           </span>
           <span className="brand-copy">
             <span className="brand-text-title">
@@ -120,15 +113,6 @@ export default function Header({
               </span>
             </button>
           </nav>
-
-          <span
-            className={`lang-detect-pill ${detectedLanguage ? "is-detected" : ""}`}
-            aria-live="polite"
-            title="Language is automatically detected from your speech or text"
-          >
-            <span className="lang-detect-dot" aria-hidden="true" />
-            <span>{detectLabel}</span>
-          </span>
 
           <div className="settings-wrapper" ref={settingsRef}>
             <button
