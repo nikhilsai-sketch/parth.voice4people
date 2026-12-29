@@ -151,7 +151,7 @@ export const UI_COPY = {
     submittedText:
       "Reference ID {id} is ready for {dept}. When your teammate connects the backend and Sarvam API, this button will submit directly to the server.",
     footerLine:
-      "PARTH – Voice for People · Built with React for Telugu & English civic empowerment. Voice API integration placeholder ready.",
+      "PARTH – Voice for People\nYour Voice, Your City, Built by: SALAPU NIKHAL SAI, RACHAMALLA SARAT ANJAN RAJ, RAMOJU SHANMUKHA SIVASAI CHINMAYA GOKUL, REYYI HARESH REDDY",
   },
   te: {
     brandTitle: "PARTH – Voice for People",
@@ -211,6 +211,6 @@ export const UI_COPY = {
     submittedText:
       "రిఫరెన్స్ ID {id} — {dept} కోసం సిద్ధమైంది. మీ టీమ్ సభ్యుడు Sarvam APIని కనెక్ట్ చేసినప్పుడు ఇది నేరుగా సర్వర్‌కు పంపబడుతుంది.",
     footerLine:
-      "PARTH – Voice for People · తెలుగు & ఇంగ్లీష్ పౌర సేవల కోసం React తో రూపొందించబడింది.",
+      "PARTH – Voice for People\nYour Voice, Your City, Built by: SALAPU NIKHAL SAI, RACHAMALLA SARAT ANJAN RAJ, RAMOJU SHANMUKHA SIVASAI CHINMAYA GOKUL, REYYI HARESH REDDY",
   },
 };
