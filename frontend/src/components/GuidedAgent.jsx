@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "../data/mockData";
 import { AGENT_COPY, OPTIONAL_FIELDS } from "../data/agentCopy";
-import BilingualSummary from "./BilingualSummary";
+import { getCategoryLabel } from "../data/categories";
+import { aiPriorityToLabel } from "../utils/categoryMapper";
 import {
   CategoryIcon,
   CheckCircleIcon,
@@ -26,7 +27,7 @@ function formatTimer(totalSeconds) {
  *                       automatically detecting the citizen's language with Sarvam AI
  *   2. follow_up     -> Asks for missing category, problem, location, landmark, name, duration
  *                       in the detected language until all required details are obtained
- *   3. complete      -> Shows separate English & Telugu complaint summaries with voice playback
+ *   3. complete      -> Shows organized summary with Register Now / Edit Full Form / Start Over
  */
 export default function GuidedAgent({
   language,
@@ -34,8 +35,7 @@ export default function GuidedAgent({
   phase,
   currentField,
   messages,
-  bilingualSummary = null,
-  isGeneratingSummary = false,
+  draft,
   isLiveMode,
   isRecording,
   isProcessing,
@@ -49,7 +49,6 @@ export default function GuidedAgent({
   onToggleAutoListen,
   onStopSpeaking,
   onSpeakMessage,
-  onSpeakSummaryVersion,
   onHearWelcome,
   onSubmitText,
   onSelectCategory,
@@ -340,32 +339,56 @@ export default function GuidedAgent({
           </div>
         )}
 
-        {/* Final Step: Separate English & Telugu Complaint Summary Cards */}
+        {/* Final Step: Organized Complaint Summary Card */}
         {phase === "complete" && (
           <div className="agent-summary-card">
             <div className="agent-summary-head">
               <CheckCircleIcon size={20} />
               <h3>
                 {language === "te"
-                  ? "ఫిర్యాదు సారాంశం — తెలుగు & ఇంగ్లీష్ (డెమో)"
-                  : "Complaint Summary — English & Telugu (Demo)"}
+                  ? "ఫిర్యాదు సారాంశం (డెమో)"
+                  : "Complaint Summary (Demo)"}
               </h3>
             </div>
 
-            <BilingualSummary
-              summary={bilingualSummary}
-              isLoading={isGeneratingSummary}
-              isSpeaking={isSpeaking}
-              speakingVersion={
-                speakingMsgId === "summary-en"
-                  ? "en"
-                  : speakingMsgId === "summary-te"
-                    ? "te"
-                    : null
-              }
-              onSpeakVersion={onSpeakSummaryVersion}
-              onStopSpeaking={onStopSpeaking}
-            />
+            <dl className="agent-summary-grid">
+              <div>
+                <dt>{copy.summaryLabels.language}</dt>
+                <dd>{language === "te" ? "తెలుగు (Telugu)" : "English"}</dd>
+              </div>
+              <div>
+                <dt>{copy.summaryLabels.category}</dt>
+                <dd>{getCategoryLabel(draft.category, language)}</dd>
+              </div>
+              <div>
+                <dt>{copy.summaryLabels.priority}</dt>
+                <dd>{aiPriorityToLabel(draft.priority || "normal", language)}</dd>
+              </div>
+              <div>
+                <dt>{copy.summaryLabels.citizenName}</dt>
+                <dd>{draft.citizenName || copy.anonymousText}</dd>
+              </div>
+              <div className="summary-full">
+                <dt>{copy.summaryLabels.location}</dt>
+                <dd>{draft.location}</dd>
+              </div>
+              {draft.landmark && (
+                <div>
+                  <dt>{copy.summaryLabels.landmark}</dt>
+                  <dd>{draft.landmark}</dd>
+                </div>
+              )}
+              {draft.duration && (
+                <div>
+                  <dt>{copy.summaryLabels.duration}</dt>
+                  <dd>{draft.duration}</dd>
+                </div>
+              )}
+              <div className="summary-full">
+                <dt>{copy.summaryLabels.problem}</dt>
+                <dd>{draft.problem}</dd>
+              </div>
+            </dl>
 
             <p className="agent-voice-hint">{copy.voiceRegisterHint}</p>
 
@@ -375,7 +398,6 @@ export default function GuidedAgent({
                 type="button"
                 className="btn btn-primary"
                 onClick={onRegisterNow}
-                disabled={isGeneratingSummary}
               >
                 {copy.registerBtn}
               </button>

@@ -22,7 +22,6 @@ import {
 import {
   analyzeComplaintText,
   checkBackendHealth,
-  generateBilingualSummary,
   simulateVoiceComplaint,
   transcribeAudioFile,
 } from "./services/complaintService";
@@ -221,8 +220,6 @@ export default function App() {
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const [theme, setTheme] = useState(() => loadTheme());
   const [voiceGender, setVoiceGender] = useState(() => loadVoiceGender());
-  const [bilingualSummary, setBilingualSummary] = useState(null);
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
   // MediaRecorder & voice loop refs
   const mediaRecorderRef = useRef(null);
@@ -230,7 +227,6 @@ export default function App() {
   const chunksRef = useRef([]);
   const mountedRef = useRef(true);
   const speechRunRef = useRef(0);
-  const summaryRunRef = useRef(0);
   const pendingAutoListenRef = useRef(null);
   const processLiveAudioRef = useRef(null);
   const startRecordingRef = useRef(null);
@@ -497,15 +493,6 @@ export default function App() {
     return created;
   }
 
-  function handleSpeakSummaryVersion(version, text) {
-    if (!text) return;
-    const lang = version === "te" ? "te" : "en";
-    speakQueue(
-      [{ text, lang, msgId: lang === "te" ? "summary-te" : "summary-en" }],
-      { autoListenAfter: false, forceSpeak: true },
-    );
-  }
-
   function advanceQueue(
     remainingQueue,
     activeLang = language,
@@ -517,49 +504,15 @@ export default function App() {
       setPhase("complete");
       const introText = (AGENT_COPY[activeLang] || AGENT_COPY.en).summaryIntro;
       const [introMsg] = appendMessages([{ role: "agent", text: introText }]);
-      const runId = ++summaryRunRef.current;
-      setBilingualSummary(null);
-      setIsGeneratingSummary(true);
-
-      generateBilingualSummary(activeDraft, {
-        isLiveMode: isLiveModeRef.current,
-      })
-        .then((summary) => {
-          if (!mountedRef.current || summaryRunRef.current !== runId) return;
-          setBilingualSummary(summary);
-          setIsGeneratingSummary(false);
-
-          const spokenSummary =
-            activeLang === "te"
-              ? `${summary.telugu.summary} ఈ డెమో ఫిర్యాదును సేవ్ చేయడానికి నమోదు అని చెప్పండి లేదా బటన్ నొక్కండి.`
-              : `${summary.english.summary} Say Register to save this demo complaint, or tap a button below.`;
-
-          speakQueue(
-            [
-              ...prefixSpeech,
-              { text: introText, lang: activeLang, msgId: introMsg.id },
-              {
-                text: spokenSummary,
-                lang: activeLang,
-                msgId: activeLang === "te" ? "summary-te" : "summary-en",
-              },
-            ],
-            { autoListenAfter: true },
-          );
-        })
-        .catch(() => {
-          if (!mountedRef.current || summaryRunRef.current !== runId) return;
-          setIsGeneratingSummary(false);
-          const summarySpeech = buildSummarySpeech(activeDraft, activeLang);
-          speakQueue(
-            [
-              ...prefixSpeech,
-              { text: introText, lang: activeLang, msgId: introMsg.id },
-              { text: summarySpeech, lang: activeLang, msgId: introMsg.id },
-            ],
-            { autoListenAfter: true },
-          );
-        });
+      const summarySpeech = buildSummarySpeech(activeDraft, activeLang);
+      speakQueue(
+        [
+          ...prefixSpeech,
+          { text: introText, lang: activeLang, msgId: introMsg.id },
+          { text: summarySpeech, lang: activeLang, msgId: introMsg.id },
+        ],
+        { autoListenAfter: true },
+      );
       return;
     }
     setPendingFields(remainingQueue);
@@ -980,9 +933,6 @@ export default function App() {
     setIsProcessing(false);
     setSeconds(0);
     setVoiceError("");
-    summaryRunRef.current += 1;
-    setBilingualSummary(null);
-    setIsGeneratingSummary(false);
     setDraft(EMPTY_DRAFT);
     setPendingFields([]);
     setDetectedLanguage(null);
@@ -1003,7 +953,6 @@ export default function App() {
       category: formData.category,
       description: formData.description,
       followUpAnswers: formData.followUpAnswers,
-      bilingualSummary: formData.bilingualSummary || null,
       language: formData.language,
       registeredAt: new Date().toISOString(),
       status: INITIAL_STATUS,
@@ -1054,7 +1003,6 @@ export default function App() {
       category: draft.category,
       description: draft.problem,
       followUpAnswers: extras,
-      bilingualSummary,
       language: languageRef.current,
     });
   }
@@ -1140,8 +1088,7 @@ export default function App() {
               phase={phase}
               currentField={currentField}
               messages={messages}
-              bilingualSummary={bilingualSummary}
-              isGeneratingSummary={isGeneratingSummary}
+              draft={draft}
               isLiveMode={isLiveMode}
               isRecording={isRecording}
               isProcessing={isProcessing}
@@ -1155,7 +1102,6 @@ export default function App() {
               onToggleAutoListen={handleToggleAutoListen}
               onStopSpeaking={haltVoicePlayback}
               onSpeakMessage={handleSpeakMessage}
-              onSpeakSummaryVersion={handleSpeakSummaryVersion}
               onHearWelcome={handleHearWelcome}
               onSubmitText={handleAgentSubmitText}
               onSelectCategory={handleAgentSelectCategory}
@@ -1203,9 +1149,6 @@ export default function App() {
             }}
             onViewDashboard={() => handleNavigate("dashboard")}
             onSpeakConfirmation={handleSpeakConfirmation}
-            onSpeakSummaryVersion={handleSpeakSummaryVersion}
-            onStopSpeaking={haltVoicePlayback}
-            speakingMsgId={speakingMsgId}
             isSpeaking={isSpeaking}
           />
         )}

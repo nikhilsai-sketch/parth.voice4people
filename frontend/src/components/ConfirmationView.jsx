@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getCategoryLabel } from '../data/categories';
 import { INITIAL_STATUS } from '../data/translations';
-import BilingualSummary from './BilingualSummary';
 
 function formatRegistrationDate(isoString, language) {
   try {
@@ -22,9 +21,6 @@ export default function ConfirmationView({
   onRegisterAnother,
   onViewDashboard,
   onSpeakConfirmation,
-  onSpeakSummaryVersion,
-  onStopSpeaking,
-  speakingMsgId = null,
   isSpeaking = false,
 }) {
   const headingRef = useRef(null);
@@ -78,24 +74,6 @@ export default function ConfirmationView({
             </span>
           </div>
         </div>
-
-        {complaint.bilingualSummary && (
-          <div style={{ marginBottom: '1.5rem' }}>
-            <BilingualSummary
-              summary={complaint.bilingualSummary}
-              isSpeaking={isSpeaking}
-              speakingVersion={
-                speakingMsgId === 'summary-en'
-                  ? 'en'
-                  : speakingMsgId === 'summary-te'
-                    ? 'te'
-                    : null
-              }
-              onSpeakVersion={onSpeakSummaryVersion}
-              onStopSpeaking={onStopSpeaking}
-            />
-          </div>
-        )}
 
         <dl className="details-list">
           {complaint.citizenName && (
