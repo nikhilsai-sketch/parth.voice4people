@@ -31,6 +31,7 @@ function formatTimer(totalSeconds) {
  */
 export default function GuidedAgent({
   language,
+  uiLanguage = "en",
   detectedLanguage = null,
   phase,
   currentField,
@@ -67,7 +68,7 @@ export default function GuidedAgent({
   const threadEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const copy = AGENT_COPY[language] || AGENT_COPY.en;
+  const copy = AGENT_COPY[uiLanguage] || AGENT_COPY.en;
 
   // Scroll smoothly to the newest message whenever the conversation updates
   useEffect(() => {
@@ -293,7 +294,7 @@ export default function GuidedAgent({
                 onClick={() => onSelectCategory(cat.id)}
               >
                 <CategoryIcon categoryId={cat.id} size={18} />
-                <span>{cat.label[language] || cat.label.en}</span>
+                <span>{cat.label[uiLanguage] || cat.label.en}</span>
               </button>
             ))}
           </div>
@@ -348,11 +349,9 @@ export default function GuidedAgent({
             <div className="agent-summary-head">
               <CheckCircleIcon size={20} />
               <h3>
-                {language === "te"
+                {uiLanguage === "te"
                   ? "ఫిర్యాదు సారాంశం (డెమో)"
-                  : language === "tenglish"
-                    ? "Complaint Summary — Tenglish (Demo)"
-                    : "Complaint Summary (Demo)"}
+                  : "Complaint Summary (Demo)"}
               </h3>
             </div>
 
@@ -369,11 +368,11 @@ export default function GuidedAgent({
               </div>
               <div>
                 <dt>{copy.summaryLabels.category}</dt>
-                <dd>{getCategoryLabel(draft.category, language === "te" ? "te" : "en")}</dd>
+                <dd>{getCategoryLabel(draft.category, uiLanguage === "te" ? "te" : "en")}</dd>
               </div>
               <div>
                 <dt>{copy.summaryLabels.priority}</dt>
-                <dd>{aiPriorityToLabel(draft.priority || "normal", language === "te" ? "te" : "en")}</dd>
+                <dd>{aiPriorityToLabel(draft.priority || "normal", uiLanguage === "te" ? "te" : "en")}</dd>
               </div>
               <div>
                 <dt>{copy.summaryLabels.citizenName}</dt>
@@ -403,11 +402,9 @@ export default function GuidedAgent({
 
             <div className="draft-section-block">
               <h4 className="draft-section-heading">
-                {language === "te"
+                {uiLanguage === "te"
                   ? "అధికారిక ఫిర్యాదు లేఖలు (ఇంగ్లీష్ & తెలుగు)"
-                  : language === "tenglish"
-                    ? "Formal Complaint Letters (English & Telugu)"
-                    : "Drafted Formal Complaints (English & Telugu)"}
+                  : "Drafted Formal Complaints (English & Telugu)"}
               </h4>
               <ComplaintDraftViewer
                 drafts={complaintDrafts}

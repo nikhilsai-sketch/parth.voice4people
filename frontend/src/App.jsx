@@ -34,10 +34,12 @@ import {
   loadComplaints,
   loadLanguage,
   loadTheme,
+  loadUiLanguage,
   loadVoiceGender,
   saveComplaints,
   saveLanguage,
   saveTheme,
+  saveUiLanguage,
   saveVoiceGender,
 } from "./utils/storage";
 
@@ -256,6 +258,7 @@ export default function App() {
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const [theme, setTheme] = useState(() => loadTheme());
   const [voiceGender, setVoiceGender] = useState(() => loadVoiceGender());
+  const [uiLanguage, setUiLanguage] = useState(() => loadUiLanguage());
   const [complaintDrafts, setComplaintDrafts] = useState(null);
   const [isDraftingComplaints, setIsDraftingComplaints] = useState(false);
 
@@ -279,7 +282,7 @@ export default function App() {
   );
   const [announcement, setAnnouncement] = useState("");
 
-  const uiLang = language === "te" ? "te" : "en";
+  const uiLang = uiLanguage === "te" ? "te" : "en";
   const voiceCopy = UI_COPY[uiLang];
   const regT = TRANSLATIONS[uiLang];
   const agentCopy = AGENT_COPY[language] || AGENT_COPY.en;
@@ -334,7 +337,7 @@ export default function App() {
     document.documentElement.lang = uiLang;
     const titles = {
       voice:
-        language === "te"
+        uiLang === "te"
           ? "వాయిస్ సహాయకం | PARTH – ప్రజల గొంతుక"
           : "PARTH – Voice for People | Your Voice, Your City",
       form: regT.pageTitles.form,
@@ -342,7 +345,7 @@ export default function App() {
       dashboard: regT.pageTitles.dashboard,
     };
     document.title = titles[activeView] || titles.voice;
-  }, [language, uiLang, activeView, regT]);
+  }, [uiLang, activeView, regT]);
 
   // Live recording timer
   useEffect(() => {
@@ -1155,10 +1158,17 @@ export default function App() {
     });
   }
 
+  function handleUiLanguageChange(nextUiLang) {
+    const clean = nextUiLang === "te" ? "te" : "en";
+    setUiLanguage(clean);
+    saveUiLanguage(clean);
+  }
+
   return (
     <div id="top" className="app-shell">
       <Header
-        language={language}
+        uiLanguage={uiLang}
+        onUiLanguageChange={handleUiLanguageChange}
         detectedLanguage={detectedLanguage}
         activeView={activeView}
         onNavigate={handleNavigate}
@@ -1176,7 +1186,7 @@ export default function App() {
         <section className="hero hero--compact">
           <div className="container hero-inner">
             <h1>{voiceCopy.brandTitle}</h1>
-            <p className="hero-tagline">Your Voice, Your City</p>
+            <p className="hero-tagline">{voiceCopy.tagline}</p>
             <p className="hero-desc">{voiceCopy.heroDesc}</p>
           </div>
         </section>
@@ -1192,6 +1202,7 @@ export default function App() {
           <div className="container--narrow stack">
             <GuidedAgent
               language={language}
+              uiLanguage={uiLang}
               detectedLanguage={detectedLanguage}
               phase={phase}
               currentField={currentField}

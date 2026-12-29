@@ -12,10 +12,11 @@ import {
  *  - Brand title & tagline ("Your Voice, Your City")
  *  - Unified navigation (Voice Assistant | Register Complaint | My Demo Complaints [count])
  *  - Read-only Auto-Detect / Detected Language badge
- *  - Top-corner Settings menu (Light / Dark mode + Female / Male voice)
+ *  - Top-corner Settings menu (Light / Dark mode, Interface Text, Female / Male voice)
  */
 export default function Header({
-  language,
+  uiLanguage = "en",
+  onUiLanguageChange,
   detectedLanguage,
   activeView,
   onNavigate,
@@ -54,7 +55,7 @@ export default function Header({
     };
   }, [settingsOpen]);
 
-  const isTe = language === "te";
+  const isTe = uiLanguage === "te";
   const detectLabel = detectedLanguage
     ? detectedLanguage === "te"
       ? "గుర్తించిన భాష: తెలుగు"
@@ -178,6 +179,38 @@ export default function Header({
                     >
                       <MoonIcon size={14} />
                       <span>{isTe ? "డార్క్" : "Dark"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="settings-divider" />
+
+                <div className="settings-section">
+                  <span className="settings-label">
+                    {isTe ? "వెబ్‌సైట్ భాష" : "Interface Text"}
+                  </span>
+                  <div
+                    className="settings-segmented"
+                    role="group"
+                    aria-label="Interface text language"
+                  >
+                    <button
+                      id="ui-lang-en-btn"
+                      type="button"
+                      className={`settings-option ${uiLanguage === "en" ? "is-active" : ""}`}
+                      onClick={() => onUiLanguageChange?.("en")}
+                      aria-pressed={uiLanguage === "en"}
+                    >
+                      <span>English</span>
+                    </button>
+                    <button
+                      id="ui-lang-te-btn"
+                      type="button"
+                      className={`settings-option ${uiLanguage === "te" ? "is-active" : ""}`}
+                      onClick={() => onUiLanguageChange?.("te")}
+                      aria-pressed={uiLanguage === "te"}
+                    >
+                      <span lang="te">తెలుగు</span>
                     </button>
                   </div>
                 </div>
