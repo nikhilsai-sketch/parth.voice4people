@@ -3,6 +3,7 @@ import { CATEGORIES } from "../data/mockData";
 import { AGENT_COPY, OPTIONAL_FIELDS } from "../data/agentCopy";
 import { getCategoryLabel } from "../data/categories";
 import { aiPriorityToLabel } from "../utils/categoryMapper";
+import ComplaintDraftViewer from "./ComplaintDraftViewer";
 import {
   CategoryIcon,
   CheckCircleIcon,
@@ -23,11 +24,10 @@ function formatTimer(totalSeconds) {
  * Guided auto-detecting bilingual conversational agent for PARTH – Voice for People.
  *
  * Flow:
- *   1. ask_complaint -> Listens (mic / upload) or accepts typed complaint in English or Telugu,
- *                       automatically detecting the citizen's language with Sarvam AI
+ *   1. ask_complaint -> Listens (mic / upload) or accepts typed complaint in English, Telugu, or Tenglish
  *   2. follow_up     -> Asks for missing category, problem, location, landmark, name, duration
  *                       in the detected language until all required details are obtained
- *   3. complete      -> Shows organized summary with Register Now / Edit Full Form / Start Over
+ *   3. complete      -> Shows summary + drafted formal English & Telugu complaint letters
  */
 export default function GuidedAgent({
   language,
@@ -36,6 +36,8 @@ export default function GuidedAgent({
   currentField,
   messages,
   draft,
+  complaintDrafts = null,
+  isDraftingComplaints = false,
   isLiveMode,
   isRecording,
   isProcessing,
@@ -49,6 +51,7 @@ export default function GuidedAgent({
   onToggleAutoListen,
   onStopSpeaking,
   onSpeakMessage,
+  onSpeakDraftVersion,
   onHearWelcome,
   onSubmitText,
   onSelectCategory,
@@ -398,6 +401,30 @@ export default function GuidedAgent({
               </div>
             </dl>
 
+            <div className="draft-section-block">
+              <h4 className="draft-section-heading">
+                {language === "te"
+                  ? "అధికారిక ఫిర్యాదు లేఖలు (ఇంగ్లీష్ & తెలుగు)"
+                  : language === "tenglish"
+                    ? "Formal Complaint Letters (English & Telugu)"
+                    : "Drafted Formal Complaints (English & Telugu)"}
+              </h4>
+              <ComplaintDraftViewer
+                drafts={complaintDrafts}
+                isLoading={isDraftingComplaints}
+                isSpeaking={isSpeaking}
+                speakingVersion={
+                  speakingMsgId === "draft-en"
+                    ? "en"
+                    : speakingMsgId === "draft-te"
+                      ? "te"
+                      : null
+                }
+                onSpeakVersion={onSpeakDraftVersion}
+                onStopSpeaking={onStopSpeaking}
+              />
+            </div>
+
             <p className="agent-voice-hint">{copy.voiceRegisterHint}</p>
 
             <div className="agent-summary-actions">
@@ -406,6 +433,7 @@ export default function GuidedAgent({
                 type="button"
                 className="btn btn-primary"
                 onClick={onRegisterNow}
+                disabled={isDraftingComplaints}
               >
                 {copy.registerBtn}
               </button>

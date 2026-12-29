@@ -11,6 +11,7 @@
  */
 
 import { CATEGORIES } from "../data/mockData";
+import { getCategoryLabel } from "../data/categories";
 import { aiCategoryToFrontendId, aiPriorityToLabel } from "../utils/categoryMapper";
 
 function wait(ms) {
@@ -132,4 +133,171 @@ export async function simulateVoiceComplaint({ categoryId, language }) {
     suggestedWard: selected.sampleWard,
     referenceId: generateReferenceId(),
   };
+}
+
+function formatDateLabels(dateObj = new Date()) {
+  let en = dateObj.toISOString().slice(0, 10);
+  let te = en;
+  try {
+    en = dateObj.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  } catch {
+    // Keep ISO fallback
+  }
+  try {
+    te = dateObj.toLocaleDateString("te-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  } catch {
+    te = en;
+  }
+  return { en, te };
+}
+
+function composeFullText(letter, isTe) {
+  const toHeader = isTe ? "కు," : "To,";
+  const dateLine = isTe ? `తేదీ: ${letter.date}` : `Date: ${letter.date}`;
+  const refLine = letter.referenceNumber
+    ? isTe
+      ? `డెమో రిఫరెన్స్ నంబర్: ${letter.referenceNumber}`
+      : `Demo Reference ID: ${letter.referenceNumber}`
+    : "";
+  const subjectHeader = isTe
+    ? `విషయం: ${letter.subject}`
+    : `Subject: ${letter.subject}`;
+  const demoNote = isTe
+    ? "(గమనిక: ఇది PARTH డెమో డ్రాఫ్ట్ మాత్రమే — ప్రభుత్వ అధికారులకు అధికారికంగా పంపబడలేదు.)"
+    : "(Note: Draft prepared by PARTH – Demo only, not officially submitted to government authorities.)";
+
+  return [
+    toHeader,
+    letter.to,
+    "",
+    dateLine,
+    refLine,
+    "",
+    subjectHeader,
+    "",
+    letter.salutation,
+    "",
+    letter.body,
+    "",
+    letter.closing,
+    letter.signature,
+    "",
+    demoNote,
+  ]
+    .filter((line, idx, arr) => {
+      if (line === "" && (idx === 0 || arr[idx - 1] === "")) return false;
+      return true;
+    })
+    .join("\n")
+    .trim();
+}
+
+export function attachReferenceToDrafts(drafts, referenceNumber) {
+  if (!drafts?.english || !drafts?.telugu || !referenceNumber) return drafts;
+  const english = { ...drafts.english, referenceNumber };
+  english.fullText = composeFullText(english, false);
+  const telugu = { ...drafts.telugu, referenceNumber };
+  telugu.fullText = composeFullText(telugu, true);
+  return { ...drafts, english, telugu };
+}
+
+export function buildFallbackComplaintDrafts(draft, referenceNumber = null) {
+  const catMeta = CATEGORIES.find((item) => item.id === draft.category);
+  const categoryEn = getCategoryLabel(draft.category, "en") || "Other Civic Issue";
+  const categoryTe = getCategoryLabel(draft.category, "te") || "ఇతర పౌర సమస్య";
+  const deptEn = catMeta?.department?.en || "Local Municipal Office";
+  const deptTe = catMeta?.department?.te || "స్థానిక మున్సిపల్ కార్యాలయం";
+  const priorityEn = aiPriorityToLabel(draft.priority || "normal", "en");
+  const priorityTe = aiPriorityToLabel(draft.priority || "normal", "te");
+  const { en: dateEn, te: dateTe } = formatDateLabels();
+  const signerEn = draft.citizenName || "A Concerned Citizen";
+  const signerTe = draft.citizenName || "ఒక బాధ్యతాయుత పౌరుడు";
+  const landmarkEn = draft.landmark ? ` (near ${draft.landmark})` : "";
+  const landmarkTe = draft.landmark ? ` (${draft.landmark} సమీపంలో)` : "";
+  const durationEn = draft.duration ? ` for the past ${draft.duration}` : "";
+  const durationTe = draft.duration ? ` గత ${draft.duration} నుండి` : "";
+
+  const english = {
+    to: `The Concerned Officer,\n${deptEn},\nLocal Municipal Office`,
+    date: dateEn,
+    referenceNumber: referenceNumber || null,
+    subject: `Request for Resolution of ${categoryEn} Issue at ${draft.location}`,
+    salutation: "Respected Sir/Madam,",
+    body: `I would like to respectfully bring to your attention a ${categoryEn.toLowerCase()} issue reported at ${draft.location}${landmarkEn}${durationEn}. Details: ${draft.problem}.\n\nConsidering this as a ${priorityEn} priority civic matter causing inconvenience to residents, I kindly request your department to inspect the location and take appropriate action at the earliest.`,
+    closing: "Thanking you,",
+    signature: `Yours sincerely,\n${signerEn}`,
+  };
+  english.fullText = composeFullText(english, false);
+
+  const telugu = {
+    to: `సంబంధిత అధికారి వారికి,\n${deptTe},\nస్థానిక మున్సిపల్ కార్యాలయం`,
+    date: dateTe,
+    referenceNumber: referenceNumber || null,
+    subject: `${draft.location} లో ${categoryTe} సమస్య పరిష్కారంపై వినతి`,
+    salutation: "గౌరవనీయులైన వారికి,",
+    body: `${draft.location}${landmarkTe} ప్రాంతంలో${durationTe} ${categoryTe} సమస్య ఎదురవుతోందని తమ దృష్టికి గౌరవపూర్వకంగా తీసుకువస్తున్నాను. సమస్య వివరాలు: ${draft.problem}.\n\nదీనిని ${priorityTe} ప్రాధాన్యత గల పౌర సమస్యగా పరిగణించి, దయచేసి ఆ ప్రదేశాన్ని పరిశీలించి త్వరగా తగిన చర్యలు తీసుకోవాలని కోరుతున్నాను.`,
+    closing: "ధన్యవాదాలతో,",
+    signature: `ఇట్లు,\n${signerTe}`,
+  };
+  telugu.fullText = composeFullText(telugu, true);
+
+  return {
+    english,
+    telugu,
+    source: "fallback",
+  };
+}
+
+export async function draftFormalComplaints(
+  draft,
+  { isLiveMode = false, referenceNumber = null } = {},
+) {
+  const fallback = buildFallbackComplaintDrafts(draft, referenceNumber);
+  if (!isLiveMode) return fallback;
+
+  const catMeta = CATEGORIES.find((item) => item.id === draft.category);
+  const { en: dateLabelEn, te: dateLabelTe } = formatDateLabels();
+
+  try {
+    const res = await fetch("/api/draft-complaint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        categoryEn: getCategoryLabel(draft.category, "en") || "Other Civic Issue",
+        categoryTe: getCategoryLabel(draft.category, "te") || "ఇతర పౌర సమస్య",
+        departmentEn: catMeta?.department?.en || "Local Municipal Office",
+        departmentTe: catMeta?.department?.te || "స్థానిక మున్సిపల్ కార్యాలయం",
+        priorityEn: aiPriorityToLabel(draft.priority || "normal", "en"),
+        priorityTe: aiPriorityToLabel(draft.priority || "normal", "te"),
+        problem: draft.problem || "",
+        location: draft.location || "",
+        landmark: draft.landmark || null,
+        duration: draft.duration || null,
+        citizenName: draft.citizenName || null,
+        referenceNumber: referenceNumber || null,
+        dateLabelEn,
+        dateLabelTe,
+      }),
+    });
+
+    if (!res.ok) return fallback;
+    const data = await res.json();
+    if (!data?.english?.body || !data?.telugu?.body) return fallback;
+
+    return {
+      english: data.english,
+      telugu: data.telugu,
+      source: "sarvam",
+    };
+  } catch {
+    return fallback;
+  }
 }

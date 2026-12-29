@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { getCategoryLabel } from '../data/categories';
 import { INITIAL_STATUS } from '../data/translations';
+import ComplaintDraftViewer from './ComplaintDraftViewer';
 
 function formatRegistrationDate(isoString, language) {
   try {
@@ -21,6 +22,9 @@ export default function ConfirmationView({
   onRegisterAnother,
   onViewDashboard,
   onSpeakConfirmation,
+  onSpeakDraftVersion,
+  onStopSpeaking,
+  speakingMsgId = null,
   isSpeaking = false,
 }) {
   const headingRef = useRef(null);
@@ -139,6 +143,29 @@ export default function ConfirmationView({
             </dd>
           </div>
         </dl>
+
+        {complaint.complaintDrafts && (
+          <div className="draft-section-block" style={{ marginTop: '1.75rem' }}>
+            <h2 className="draft-section-heading draft-section-heading--lg">
+              {language === 'te'
+                ? 'అధికారిక ఫిర్యాదు లేఖలు (ఇంగ్లీష్ & తెలుగు)'
+                : 'Formal Complaint Letters (English & Telugu)'}
+            </h2>
+            <ComplaintDraftViewer
+              drafts={complaint.complaintDrafts}
+              isSpeaking={isSpeaking}
+              speakingVersion={
+                speakingMsgId === 'draft-en'
+                  ? 'en'
+                  : speakingMsgId === 'draft-te'
+                    ? 'te'
+                    : null
+              }
+              onSpeakVersion={onSpeakDraftVersion}
+              onStopSpeaking={onStopSpeaking}
+            />
+          </div>
+        )}
 
         <div className="demo-notice" style={{ marginTop: '1.75rem', marginBottom: 0 }} role="note">
           <svg

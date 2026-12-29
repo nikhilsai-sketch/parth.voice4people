@@ -21,7 +21,9 @@ import {
 } from "./data/translations";
 import {
   analyzeComplaintText,
+  attachReferenceToDrafts,
   checkBackendHealth,
+  draftFormalComplaints,
   simulateVoiceComplaint,
   transcribeAudioFile,
 } from "./services/complaintService";
@@ -254,6 +256,8 @@ export default function App() {
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const [theme, setTheme] = useState(() => loadTheme());
   const [voiceGender, setVoiceGender] = useState(() => loadVoiceGender());
+  const [complaintDrafts, setComplaintDrafts] = useState(null);
+  const [isDraftingComplaints, setIsDraftingComplaints] = useState(false);
 
   // MediaRecorder & voice loop refs
   const mediaRecorderRef = useRef(null);
@@ -261,6 +265,7 @@ export default function App() {
   const chunksRef = useRef([]);
   const mountedRef = useRef(true);
   const speechRunRef = useRef(0);
+  const draftRunRef = useRef(0);
   const pendingAutoListenRef = useRef(null);
   const processLiveAudioRef = useRef(null);
   const startRecordingRef = useRef(null);
@@ -529,6 +534,15 @@ export default function App() {
     return created;
   }
 
+  function handleSpeakDraftVersion(version, text) {
+    if (!text) return;
+    const lang = version === "te" ? "te" : "en";
+    speakQueue(
+      [{ text, lang, msgId: lang === "te" ? "draft-te" : "draft-en" }],
+      { autoListenAfter: false, forceSpeak: true },
+    );
+  }
+
   function advanceQueue(
     remainingQueue,
     activeLang = language,
@@ -549,6 +563,22 @@ export default function App() {
         ],
         { autoListenAfter: true },
       );
+
+      const runId = ++draftRunRef.current;
+      setComplaintDrafts(null);
+      setIsDraftingComplaints(true);
+      draftFormalComplaints(activeDraft, {
+        isLiveMode: isLiveModeRef.current,
+      })
+        .then((result) => {
+          if (!mountedRef.current || draftRunRef.current !== runId) return;
+          setComplaintDrafts(result);
+        })
+        .finally(() => {
+          if (mountedRef.current && draftRunRef.current === runId) {
+            setIsDraftingComplaints(false);
+          }
+        });
       return;
     }
     setPendingFields(remainingQueue);
@@ -969,6 +999,9 @@ export default function App() {
     setIsProcessing(false);
     setSeconds(0);
     setVoiceError("");
+    draftRunRef.current += 1;
+    setComplaintDrafts(null);
+    setIsDraftingComplaints(false);
     setDraft(EMPTY_DRAFT);
     setPendingFields([]);
     setDetectedLanguage(null);
@@ -980,6 +1013,9 @@ export default function App() {
   function handleRegisterComplaint(formData) {
     haltVoicePlayback();
     const referenceNumber = generateReferenceNumber(complaints);
+    const stampedDrafts = formData.complaintDrafts
+      ? attachReferenceToDrafts(formData.complaintDrafts, referenceNumber)
+      : null;
 
     const newComplaint = {
       referenceNumber,
@@ -989,6 +1025,7 @@ export default function App() {
       category: formData.category,
       description: formData.description,
       followUpAnswers: formData.followUpAnswers,
+      complaintDrafts: stampedDrafts,
       language: formData.language,
       registeredAt: new Date().toISOString(),
       status: INITIAL_STATUS,
@@ -1007,6 +1044,38 @@ export default function App() {
       formatMessage(regT.submittingAnnouncement, { ref: referenceNumber }),
     );
     window.scrollTo({ top: 0, behavior: "auto" });
+
+    // If registered via manual ComplaintForm without pre-drafted letters, sketch them now
+    if (!stampedDrafts) {
+      const durationAnswer = Array.isArray(formData.followUpAnswers)
+        ? formData.followUpAnswers.find((item) => item?.id === "duration")?.answer || ""
+        : "";
+      draftFormalComplaints(
+        {
+          category: formData.category,
+          problem: formData.description,
+          location: formData.location,
+          landmark: formData.landmark || "",
+          duration: durationAnswer,
+          citizenName: formData.citizenName || "",
+          priority: "normal",
+        },
+        { isLiveMode: isLiveModeRef.current, referenceNumber },
+      ).then((generated) => {
+        if (!mountedRef.current) return;
+        const enriched = { ...newComplaint, complaintDrafts: generated };
+        setLatestComplaint((prev) =>
+          prev?.referenceNumber === referenceNumber ? enriched : prev,
+        );
+        setComplaints((prev) => {
+          const next = prev.map((item) =>
+            item.referenceNumber === referenceNumber ? enriched : item,
+          );
+          saveComplaints(next);
+          return next;
+        });
+      });
+    }
 
     const confirmLang = newComplaint.language || languageRef.current;
     speakQueue(
@@ -1039,6 +1108,7 @@ export default function App() {
       category: draft.category,
       description: draft.problem,
       followUpAnswers: extras,
+      complaintDrafts,
       language: languageRef.current,
     });
   }
@@ -1127,6 +1197,8 @@ export default function App() {
               currentField={currentField}
               messages={messages}
               draft={draft}
+              complaintDrafts={complaintDrafts}
+              isDraftingComplaints={isDraftingComplaints}
               isLiveMode={isLiveMode}
               isRecording={isRecording}
               isProcessing={isProcessing}
@@ -1140,6 +1212,7 @@ export default function App() {
               onToggleAutoListen={handleToggleAutoListen}
               onStopSpeaking={haltVoicePlayback}
               onSpeakMessage={handleSpeakMessage}
+              onSpeakDraftVersion={handleSpeakDraftVersion}
               onHearWelcome={handleHearWelcome}
               onSubmitText={handleAgentSubmitText}
               onSelectCategory={handleAgentSelectCategory}
@@ -1187,6 +1260,9 @@ export default function App() {
             }}
             onViewDashboard={() => handleNavigate("dashboard")}
             onSpeakConfirmation={handleSpeakConfirmation}
+            onSpeakDraftVersion={handleSpeakDraftVersion}
+            onStopSpeaking={haltVoicePlayback}
+            speakingMsgId={speakingMsgId}
             isSpeaking={isSpeaking}
           />
         )}
