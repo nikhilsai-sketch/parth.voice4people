@@ -48,12 +48,14 @@ export default function ComplaintForm({ t, language, onRegisterComplaint }) {
     }
 
     // If the user edits key details after seeing follow-up questions,
-    // allow re-checking on their next submit.
+    // clear stale follow-up items and re-check on the next submit.
     if (
       hasCheckedFollowUps &&
       (field === 'description' || field === 'category' || field === 'location' || field === 'landmark')
     ) {
       setHasCheckedFollowUps(false);
+      setFollowUpQuestions([]);
+      setFollowUpAnswers({});
     }
   }
 
@@ -118,6 +120,8 @@ export default function ComplaintForm({ t, language, onRegisterComplaint }) {
         }, 0);
         return;
       }
+      finalizeRegistration(false);
+      return;
     }
 
     finalizeRegistration(true);
@@ -182,7 +186,7 @@ export default function ComplaintForm({ t, language, onRegisterComplaint }) {
           </div>
         )}
 
-        <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby="form-heading">
+        <form ref={formRef} onSubmit={handleSubmit} noValidate>
           {/* 1. Citizen Name (Optional) */}
           <div className="form-field">
             <label className="field-label" htmlFor="citizen-name-input">

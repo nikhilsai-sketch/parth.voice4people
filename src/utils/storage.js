@@ -22,7 +22,16 @@ export function loadComplaints() {
       return [];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.referenceNumber === 'string' &&
+        item.referenceNumber.length > 0,
+    );
   } catch {
     return [];
   }

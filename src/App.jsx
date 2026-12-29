@@ -61,7 +61,7 @@ export default function App() {
     const updatedComplaints = [newComplaint, ...complaints];
     const saved = saveComplaints(updatedComplaints);
 
-    setStorageAvailable(saved || isLocalStorageAvailable());
+    setStorageAvailable(saved);
     setComplaints(updatedComplaints);
     setLatestComplaint(newComplaint);
     setActiveView('confirmation');

@@ -64,6 +64,7 @@ export const TRANSLATIONS = {
       categoryRequired: 'Please choose a complaint category from the list.',
       descriptionRequired: 'Please describe the complaint.',
       descriptionTooShort: 'Please write at least 10 characters so the problem is understandable.',
+      descriptionTooLong: 'Please keep the description within 1000 characters.',
     },
 
     // Follow-up Questions
@@ -179,6 +180,7 @@ export const TRANSLATIONS = {
       categoryRequired: 'దయచేసి జాబితా నుండి ఫిర్యాదు వర్గాన్ని ఎంచుకోండి.',
       descriptionRequired: 'దయచేసి ఫిర్యాదు వివరాలను రాయండి.',
       descriptionTooShort: 'సమస్య అర్థం కావడానికి దయచేసి కనీసం 10 అక్షరాలు రాయండి.',
+      descriptionTooLong: 'దయచేసి ఫిర్యాదు వివరాలను 1000 అక్షరాలలోపు ఉంచండి.',
     },
 
     // Follow-up Questions

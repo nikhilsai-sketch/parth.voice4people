@@ -124,20 +124,64 @@ const CATEGORY_SPECIFIC_RULES = {
   },
 };
 
+const EXACT_WORD_ASCII_KEYWORDS = new Set([
+  'all',
+  'one',
+  'two',
+  'three',
+  'bin',
+  'pole',
+  'day',
+  'days',
+  'week',
+  'weeks',
+  'month',
+  'months',
+  'hour',
+  'hours',
+  'road',
+  'home',
+  'house',
+  'open',
+  'wire',
+  'shock',
+  'child',
+]);
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesKeyword(text, keyword) {
+  const lowerText = text.toLowerCase();
+  const lowerWord = keyword.toLowerCase();
+  const isAscii = /^[\x00-\x7F]+$/.test(lowerWord);
+
+  if (!isAscii) {
+    // JS \b only handles ASCII word characters, so keep substring matching for Telugu.
+    return lowerText.includes(lowerWord);
+  }
+
+  const escaped = escapeRegex(lowerWord);
+  const pattern = EXACT_WORD_ASCII_KEYWORDS.has(lowerWord)
+    ? `\\b${escaped}\\b`
+    : `\\b${escaped}`;
+  return new RegExp(pattern, 'i').test(text);
+}
+
 function includesAnyKeyword(text, keywords) {
-  const lower = text.toLowerCase();
-  return keywords.some((word) => lower.includes(word.toLowerCase()));
+  return keywords.some((word) => matchesKeyword(text, word));
 }
 
 function countWords(text) {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
-export function getFollowUpQuestions(values) {
+export function getFollowUpQuestions(values = {}) {
   const questions = [];
-  const description = values.description.trim();
-  const location = values.location.trim();
-  const landmark = values.landmark.trim();
+  const description = String(values.description || '').trim();
+  const location = String(values.location || '').trim();
+  const landmark = String(values.landmark || '').trim();
 
   // Rule 1: Description is too brief to explain the issue clearly.
   if (description.length < 35 || countWords(description) < 6) {

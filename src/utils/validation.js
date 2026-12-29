@@ -2,14 +2,18 @@
 // Returns translation keys (instead of raw English strings) so error messages
 // automatically switch between English and Telugu.
 
+import { CATEGORIES } from '../data/categories.js';
+
 export const MAX_DESCRIPTION_LENGTH = 1000;
 
-export function validateComplaintForm(values) {
+const VALID_CATEGORY_IDS = new Set(CATEGORIES.map((item) => item.id));
+
+export function validateComplaintForm(values = {}) {
   const errors = {};
 
-  const location = values.location.trim();
-  const category = values.category.trim();
-  const description = values.description.trim();
+  const location = String(values.location || '').trim();
+  const category = String(values.category || '').trim();
+  const description = String(values.description || '').trim();
 
   if (!location) {
     errors.location = 'locationRequired';
@@ -17,7 +21,7 @@ export function validateComplaintForm(values) {
     errors.location = 'locationTooShort';
   }
 
-  if (!category) {
+  if (!category || !VALID_CATEGORY_IDS.has(category)) {
     errors.category = 'categoryRequired';
   }
 
@@ -25,11 +29,13 @@ export function validateComplaintForm(values) {
     errors.description = 'descriptionRequired';
   } else if (description.length < 10) {
     errors.description = 'descriptionTooShort';
+  } else if (description.length > MAX_DESCRIPTION_LENGTH) {
+    errors.description = 'descriptionTooLong';
   }
 
   return errors;
 }
 
 export function hasValidationErrors(errors) {
-  return Object.keys(errors).length > 0;
+  return Object.values(errors).some(Boolean);
 }
