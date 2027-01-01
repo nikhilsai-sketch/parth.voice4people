@@ -7,6 +7,7 @@ import {
   validateComplaintForm,
 } from '../utils/validation';
 import { getFollowUpQuestions } from '../utils/followUpQuestions';
+import GeotagPhotoCapture from './GeotagPhotoCapture';
 
 const EMPTY_FORM = {
   citizenName: '',
@@ -20,6 +21,7 @@ export default function ComplaintForm({ t, language, onRegisterComplaint, initia
   const [values, setValues] = useState(() =>
     initialValues ? { ...EMPTY_FORM, ...initialValues } : EMPTY_FORM,
   );
+  const [photo, setPhoto] = useState(() => initialValues?.photo || null);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [followUpQuestions, setFollowUpQuestions] = useState([]);
@@ -29,6 +31,7 @@ export default function ComplaintForm({ t, language, onRegisterComplaint, initia
   useEffect(() => {
     if (!initialValues) return;
     setValues({ ...EMPTY_FORM, ...initialValues });
+    setPhoto(initialValues.photo || null);
     setErrors({});
     setTouched({});
     setFollowUpQuestions([]);
@@ -102,8 +105,16 @@ export default function ComplaintForm({ t, language, onRegisterComplaint, initia
       category: values.category,
       description: values.description.trim(),
       followUpAnswers: structuredFollowUps,
+      photo: photo || null,
       language,
     });
+  }
+
+  function handlePhotoChange(nextPhoto) {
+    setPhoto(nextPhoto);
+    if (nextPhoto?.geotag?.address && !values.location.trim()) {
+      handleFieldChange('location', nextPhoto.geotag.address);
+    }
   }
 
   function handleSubmit(event) {
@@ -141,6 +152,7 @@ export default function ComplaintForm({ t, language, onRegisterComplaint, initia
 
   function handleReset() {
     setValues(EMPTY_FORM);
+    setPhoto(null);
     setErrors({});
     setTouched({});
     setFollowUpQuestions([]);
@@ -374,6 +386,15 @@ export default function ComplaintForm({ t, language, onRegisterComplaint, initia
               </p>
             )}
           </div>
+
+          {/* 6. Live Geotagged Photo Evidence (Optional) */}
+          <GeotagPhotoCapture
+            language={language}
+            photo={photo}
+            currentLocationValue={values.location}
+            onPhotoChange={handlePhotoChange}
+            onUseDetectedAddress={(address) => handleFieldChange('location', address)}
+          />
 
           {/* Follow-up Questions Panel (shown only when complaint details are brief or unclear) */}
           {hasCheckedFollowUps && followUpQuestions.length > 0 && (

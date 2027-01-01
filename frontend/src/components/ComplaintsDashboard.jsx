@@ -204,6 +204,36 @@ export default function ComplaintsDashboard({
                     </div>
                   </dl>
 
+                  {item.photo?.dataUrl && (
+                    <div className="dashboard-photo-block">
+                      <img
+                        src={item.photo.dataUrl}
+                        alt={
+                          item.photo.geotag?.coordsLabel
+                            ? `Geotagged photo at ${item.photo.geotag.coordsLabel}`
+                            : 'Complaint evidence photo'
+                        }
+                        className="dashboard-photo-img"
+                        loading="lazy"
+                      />
+                      {item.photo.geotag && (
+                        <div className="dashboard-photo-meta">
+                          <code>{item.photo.geotag.coordsLabel}</code>
+                          {item.photo.geotag.mapsUrl && (
+                            <a
+                              href={item.photo.geotag.mapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="geotag-map-link"
+                            >
+                              📍 {language === 'te' ? 'మ్యాప్' : 'Map'}
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {hasFollowUps && (
                     <details className="card-extra-details">
                       <summary>

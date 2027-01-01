@@ -1116,6 +1116,7 @@ export default function App() {
       category: formData.category,
       description: formData.description,
       followUpAnswers: formData.followUpAnswers,
+      photo: formData.photo || null,
       complaintDrafts: stampedDrafts,
       language: formData.language,
       registeredAt: new Date().toISOString(),

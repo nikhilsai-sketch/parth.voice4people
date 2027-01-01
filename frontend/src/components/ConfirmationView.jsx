@@ -126,6 +126,43 @@ export default function ConfirmationView({
             </div>
           )}
 
+          {complaint.photo?.dataUrl && (
+            <div className="details-row details-row--photo">
+              <dt>
+                {language === 'te' ? 'లైవ్ ఫోటో (జియోట్యాగ్)' : 'Live Photo (Geotagged)'}
+              </dt>
+              <dd className="confirm-photo-cell">
+                <img
+                  src={complaint.photo.dataUrl}
+                  alt={
+                    complaint.photo.geotag?.coordsLabel
+                      ? `Geotagged photo at ${complaint.photo.geotag.coordsLabel}`
+                      : 'Complaint evidence photo'
+                  }
+                  className="confirm-photo-img"
+                />
+                {complaint.photo.geotag && (
+                  <div className="confirm-photo-meta">
+                    {complaint.photo.geotag.address && (
+                      <span>{complaint.photo.geotag.address}</span>
+                    )}
+                    <code>{complaint.photo.geotag.coordsLabel}</code>
+                    {complaint.photo.geotag.mapsUrl && (
+                      <a
+                        href={complaint.photo.geotag.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="geotag-map-link"
+                      >
+                        📍 {language === 'te' ? 'Google Maps లో చూడండి' : 'View on Google Maps'}
+                      </a>
+                    )}
+                  </div>
+                )}
+              </dd>
+            </div>
+          )}
+
           <div className="details-row">
             <dt>{t.registeredDateLabel}</dt>
             <dd>{formatRegistrationDate(complaint.registeredAt, language)}</dd>
