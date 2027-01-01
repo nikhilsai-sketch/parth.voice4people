@@ -6,6 +6,7 @@ const LANGUAGE_KEY = 'parth_language_v1';
 const THEME_KEY = 'parth_theme_v1';
 const VOICE_GENDER_KEY = 'parth_voice_gender_v1';
 const UI_LANGUAGE_KEY = 'parth_ui_language_v1';
+const CLUSTER_STATES_KEY = 'parth_cluster_states_v1';
 
 export function isLocalStorageAvailable() {
   try {
@@ -116,5 +117,25 @@ export function saveUiLanguage(uiLanguage) {
     window.localStorage.setItem(UI_LANGUAGE_KEY, uiLanguage === 'te' ? 'te' : 'en');
   } catch {
     // Ignore storage errors for UI language preference.
+  }
+}
+
+export function loadClusterStates() {
+  try {
+    const raw = window.localStorage.getItem(CLUSTER_STATES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveClusterStates(states) {
+  try {
+    window.localStorage.setItem(CLUSTER_STATES_KEY, JSON.stringify(states || {}));
+    return true;
+  } catch {
+    return false;
   }
 }

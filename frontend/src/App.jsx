@@ -35,6 +35,7 @@ import {
   MAX_UPLOAD_FILE_SIZE_BYTES,
   splitAudioIntoChunks,
 } from "./utils/audioChunker";
+import { createSampleClusterComplaints } from "./utils/complaintClustering";
 import { generateReferenceNumber } from "./utils/referenceNumber";
 import {
   SILENCE_TIMEOUT_MS,
@@ -42,11 +43,13 @@ import {
 } from "./utils/silenceDetector";
 import {
   isLocalStorageAvailable,
+  loadClusterStates,
   loadComplaints,
   loadLanguage,
   loadTheme,
   loadUiLanguage,
   loadVoiceGender,
+  saveClusterStates,
   saveComplaints,
   saveLanguage,
   saveTheme,
@@ -290,6 +293,7 @@ export default function App() {
   // Registration & Dashboard state (LocalStorage persistence)
   const [formDraft, setFormDraft] = useState(null);
   const [complaints, setComplaints] = useState(() => loadComplaints());
+  const [clusterStates, setClusterStates] = useState(() => loadClusterStates());
   const [latestComplaint, setLatestComplaint] = useState(null);
   const [storageAvailable, setStorageAvailable] = useState(() =>
     isLocalStorageAvailable(),
@@ -1117,6 +1121,7 @@ export default function App() {
       description: formData.description,
       followUpAnswers: formData.followUpAnswers,
       photo: formData.photo || null,
+      priority: formData.priority || "normal",
       complaintDrafts: stampedDrafts,
       language: formData.language,
       registeredAt: new Date().toISOString(),
@@ -1199,6 +1204,7 @@ export default function App() {
       landmark: draft.landmark || "",
       category: draft.category,
       description: draft.problem,
+      priority: draft.priority || "normal",
       followUpAnswers: extras,
       complaintDrafts,
       language: languageRef.current,
@@ -1375,6 +1381,26 @@ export default function App() {
             t={regT}
             language={uiLang}
             complaints={complaints}
+            clusterStates={clusterStates}
+            onClusterStatusChange={(clusterKey, nextStatus) => {
+              setClusterStates((prev) => {
+                const updated = { ...prev, [clusterKey]: nextStatus };
+                saveClusterStates(updated);
+                return updated;
+              });
+            }}
+            onLoadSampleClusters={() => {
+              const samples = createSampleClusterComplaints();
+              setComplaints((prev) => {
+                const existingIds = new Set(prev.map((c) => c.referenceNumber));
+                const additions = samples.filter((s) => !existingIds.has(s.referenceNumber));
+                if (additions.length === 0) return prev;
+                const next = [...additions, ...prev];
+                const saved = saveComplaints(next);
+                setStorageAvailable(saved);
+                return next;
+              });
+            }}
             storageAvailable={storageAvailable}
             onStartNewComplaint={() => {
               setFormDraft(null);

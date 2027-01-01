@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCategoryLabel } from '../data/categories';
 import { formatMessage, INITIAL_STATUS } from '../data/translations';
+import ClusterDashboard from './ClusterDashboard';
 
 function formatCardDate(isoString, language) {
   try {
@@ -18,11 +19,15 @@ export default function ComplaintsDashboard({
   t,
   language,
   complaints,
+  clusterStates = {},
+  onClusterStatusChange,
+  onLoadSampleClusters,
   storageAvailable,
   onStartNewComplaint,
 }) {
   const headingRef = useRef(null);
   const [lookupQuery, setLookupQuery] = useState('');
+  const [viewMode, setViewMode] = useState('clusters'); // 'clusters' | 'list'
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -58,36 +63,63 @@ export default function ComplaintsDashboard({
       )}
 
       <div className="dashboard-toolbar">
-        <p className="dashboard-count">{countText}</p>
-        <div className="toolbar-actions">
-          <div className="lookup-bar">
-            <label htmlFor="ref-lookup-input" className="visually-hidden">
-              {language === 'te'
-                ? 'రిఫరెన్స్ నంబర్ ద్వారా వెతకండి'
-                : 'Search by reference number'}
-            </label>
-            <input
-              id="ref-lookup-input"
-              type="search"
-              className="field-input lookup-input"
-              placeholder={
-                language === 'te'
-                  ? 'ఉదా: PARTH-2026-...'
-                  : 'Track by ID (e.g. PARTH-2026-...)'
-              }
-              value={lookupQuery}
-              onChange={(e) => setLookupQuery(e.target.value)}
-            />
-            {lookupQuery && (
-              <button
-                type="button"
-                className="btn btn--secondary btn-sm"
-                onClick={() => setLookupQuery('')}
-              >
-                {language === 'te' ? 'క్లియర్' : 'Clear'}
-              </button>
-            )}
+        <div className="dashboard-toolbar-left">
+          <div className="dashboard-view-switch" role="tablist" aria-label="Dashboard view">
+            <button
+              id="dashboard-tab-clusters"
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'clusters'}
+              className={`dashboard-view-btn ${viewMode === 'clusters' ? 'is-active' : ''}`}
+              onClick={() => setViewMode('clusters')}
+            >
+              {language === 'te' ? 'ప్రాధాన్యత క్లస్టర్లు' : 'Priority Clusters'}
+            </button>
+            <button
+              id="dashboard-tab-list"
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'list'}
+              className={`dashboard-view-btn ${viewMode === 'list' ? 'is-active' : ''}`}
+              onClick={() => setViewMode('list')}
+            >
+              {language === 'te' ? 'అన్ని ఫిర్యాదులు' : 'All Complaints'}
+            </button>
           </div>
+          <p className="dashboard-count">{countText}</p>
+        </div>
+
+        <div className="toolbar-actions">
+          {viewMode === 'list' && (
+            <div className="lookup-bar">
+              <label htmlFor="ref-lookup-input" className="visually-hidden">
+                {language === 'te'
+                  ? 'రిఫరెన్స్ నంబర్ ద్వారా వెతకండి'
+                  : 'Search by reference number'}
+              </label>
+              <input
+                id="ref-lookup-input"
+                type="search"
+                className="field-input lookup-input"
+                placeholder={
+                  language === 'te'
+                    ? 'ఉదా: PARTH-2026-...'
+                    : 'Track by ID (e.g. PARTH-2026-...)'
+                }
+                value={lookupQuery}
+                onChange={(e) => setLookupQuery(e.target.value)}
+              />
+              {lookupQuery && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn-sm"
+                  onClick={() => setLookupQuery('')}
+                >
+                  {language === 'te' ? 'క్లియర్' : 'Clear'}
+                </button>
+              )}
+            </div>
+          )}
           <button
             id="dashboard-new-complaint-btn"
             type="button"
@@ -120,15 +152,37 @@ export default function ComplaintsDashboard({
           </div>
           <h2>{t.emptyTitle}</h2>
           <p>{t.emptyBody}</p>
-          <button
-            id="empty-new-complaint-btn"
-            type="button"
-            className="btn btn--primary"
-            onClick={onStartNewComplaint}
-          >
-            {t.newComplaintBtn}
-          </button>
+          <div className="empty-state-actions">
+            <button
+              id="empty-new-complaint-btn"
+              type="button"
+              className="btn btn--primary"
+              onClick={onStartNewComplaint}
+            >
+              {t.newComplaintBtn}
+            </button>
+            {onLoadSampleClusters && (
+              <button
+                id="empty-load-sample-clusters-btn"
+                type="button"
+                className="btn btn-outline"
+                onClick={onLoadSampleClusters}
+              >
+                {language === 'te'
+                  ? 'నమూనా క్లస్టర్లు లోడ్ చేయండి (డెమో)'
+                  : 'Load Sample Clusters (Demo)'}
+              </button>
+            )}
+          </div>
         </div>
+      ) : viewMode === 'clusters' ? (
+        <ClusterDashboard
+          language={language}
+          complaints={complaints}
+          clusterStates={clusterStates}
+          onClusterStatusChange={onClusterStatusChange}
+          onLoadSampleClusters={onLoadSampleClusters}
+        />
       ) : visibleComplaints.length === 0 ? (
         <div className="empty-state">
           <h2>
